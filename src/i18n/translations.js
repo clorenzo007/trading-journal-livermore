@@ -118,6 +118,7 @@ export const translations = {
     "Entry price must be greater than 0.": "El precio de entrada debe ser mayor a 0.",
     "Equity": "Capital",
     "Equity Curve (%)": "Curva de capital (%)",
+    "Equity Curve ($)": "Curva de capital ($)",
     "Error adding item": "Error al agregar",
     "Error deleting item": "Error al eliminar",
     "Error deleting trades": "Error al eliminar trades",
