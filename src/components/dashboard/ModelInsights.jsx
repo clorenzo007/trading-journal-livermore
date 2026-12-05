@@ -44,7 +44,7 @@ function Section({ title, hint, rows }) {
       {hint && <div className="text-xs text-zinc-600 mb-1">{hint}</div>}
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-[11px] text-zinc-500 border-b border-zinc-800">
+          <tr className="text-[11px] text-zinc-500 border-b border-zinc-800 whitespace-nowrap">
             <th className="text-left font-normal py-1"></th>
             <th className="text-right font-normal px-2">{t("Trades")}</th>
             <th className="text-right font-normal px-2">{t("Win %")}</th>
