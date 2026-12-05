@@ -10,6 +10,7 @@ import EconomicCalendarCard from "../components/dashboard/EconomicCalendarCard";
 import WinLossBar from "../components/dashboard/WinLossBar";
 import WinLossPie from "../components/dashboard/WinLossPie";
 import EquityCurve from "../components/dashboard/EquityCurve";
+import ModelInsights from "../components/dashboard/ModelInsights";
 import SessionFilter from "../components/dashboard/SessionFilter";
 import TradesTable from "../components/dashboard/TradesTable";
 import Calendar from "../components/dashboard/Calendar";
@@ -217,6 +218,9 @@ export default function Dashboard() {
         </div>
         <div className="col-12">
           <EquityCurve trades={filtered} />
+        </div>
+        <div className="col-12">
+          <ModelInsights trades={filtered} />
         </div>
       </div>
 
