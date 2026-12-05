@@ -2,14 +2,15 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getTradeById } from "../api/trades";
 import FullscreenViewer from "../components/FullscreenViewer";
+import TradeModelSummary from "../components/trades/TradeModelSummary";
 import { useLanguage } from "../context/LanguageContext";
 
 function Row({ label, value }) {
   const { t } = useLanguage();
   return (
-    <div className="flex justify-between border-b border-zinc-800 py-2 text-sm">
-      <span className="text-zinc-400">{t(label)}</span>
-      <span>{value || "—"}</span>
+    <div className="flex justify-between gap-4 border-b border-zinc-800 py-2 text-sm">
+      <span className="text-zinc-400 shrink-0">{t(label)}</span>
+      <span className="text-right whitespace-pre-line">{value || "—"}</span>
     </div>
   );
 }
@@ -63,6 +64,12 @@ export default function Review() {
         <Row label="Emotion (post)" value={trade.emotional_state_post} />
         <Row label="Reason exit" value={trade.reason_for_exit} />
         <Row label="Review notes" value={trade.review_notes} />
+      </div>
+
+      {/* MODEL + EXECUTION REVIEW */}
+      <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+        <div className="text-sm font-semibold text-zinc-300 mb-2">{t("Modelo y ejecución")}</div>
+        <TradeModelSummary trade={trade} />
       </div>
 
       {/* IMAGES */}

@@ -18,6 +18,8 @@ import StepPsychologyPost from "./StepPsychologyPost";
 import StepImages from "./StepImages";
 import StepConfirm from "./StepConfirm";
 import StepFinish from "./StepFinish";
+import StepModel from "./StepModel";
+import StepExecutionReview from "./StepExecutionReview";
 import ProgressBar from "./ProgressBar";
 import LivermorePanel from "./LivermorePanel";
 import { useLanguage } from "../../context/LanguageContext";
@@ -80,7 +82,7 @@ export default function TradeWizard() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
-  const TOTAL_STEPS = 9;
+  const TOTAL_STEPS = 11;
 
   // ======================
   // LOAD EXISTING TRADE
@@ -186,6 +188,8 @@ export default function TradeWizard() {
         exit_price: trade.exit_price ? Number(trade.exit_price) : undefined,
         profit_loss: trade.profit_loss ? Number(trade.profit_loss) : undefined,
         outcome: trade.outcome || undefined, // ✅ FIX: Avoid empty string for Enum
+        daily_bias: trade.daily_bias || null, // null clears it when editing
+        confluences: trade.confluences || [],
       };
 
       let savedTrade;
@@ -265,7 +269,7 @@ export default function TradeWizard() {
           />
         )}
         {step === 1 && (
-          <StepEntry
+          <StepModel
             trade={trade}
             setTrade={update}
             onNext={next}
@@ -273,7 +277,7 @@ export default function TradeWizard() {
           />
         )}
         {step === 2 && (
-          <StepRisk
+          <StepEntry
             trade={trade}
             setTrade={update}
             onNext={next}
@@ -281,7 +285,7 @@ export default function TradeWizard() {
           />
         )}
         {step === 3 && (
-          <StepExit
+          <StepRisk
             trade={trade}
             setTrade={update}
             onNext={next}
@@ -289,7 +293,7 @@ export default function TradeWizard() {
           />
         )}
         {step === 4 && (
-          <StepPsychologyPre
+          <StepExit
             trade={trade}
             setTrade={update}
             onNext={next}
@@ -297,7 +301,7 @@ export default function TradeWizard() {
           />
         )}
         {step === 5 && (
-          <StepPsychologyPost
+          <StepPsychologyPre
             trade={trade}
             setTrade={update}
             onNext={next}
@@ -305,7 +309,7 @@ export default function TradeWizard() {
           />
         )}
         {step === 6 && (
-          <StepImages
+          <StepPsychologyPost
             trade={trade}
             setTrade={update}
             onNext={next}
@@ -313,9 +317,25 @@ export default function TradeWizard() {
           />
         )}
         {step === 7 && (
-          <StepConfirm trade={trade} onNext={next} onBack={back} />
+          <StepExecutionReview
+            trade={trade}
+            setTrade={update}
+            onNext={next}
+            onBack={back}
+          />
         )}
         {step === 8 && (
+          <StepImages
+            trade={trade}
+            setTrade={update}
+            onNext={next}
+            onBack={back}
+          />
+        )}
+        {step === 9 && (
+          <StepConfirm trade={trade} onNext={next} onBack={back} />
+        )}
+        {step === 10 && (
           <StepFinish
             trade={trade}
             onBack={back}

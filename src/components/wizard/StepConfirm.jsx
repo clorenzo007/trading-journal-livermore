@@ -1,4 +1,5 @@
 import { useLanguage } from "../../context/LanguageContext";
+import TradeModelSummary from "../trades/TradeModelSummary";
 function Row({ label, value }) {
   const { t } = useLanguage();
   return (
@@ -96,6 +97,7 @@ export default function StepConfirm({ trade, onNext, onBack }) {
         <Row label="Exit price" value={trade.exit_price} />
         <Row label="P/L" value={trade.profit_loss} />
         <Row label="Outcome" value={trade.outcome ? t(trade.outcome) : ""} />
+        <TradeModelSummary trade={trade} />
       </div>
 
       {/* ERRORS */}
