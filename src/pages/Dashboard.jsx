@@ -21,6 +21,7 @@ import { withSession } from "../utils/sessions";
 import LivermorePanel from "../components/wizard/LivermorePanel";
 import { exportTradesToExcel } from "../utils/exportTrades";
 import { useLanguage } from "../context/LanguageContext";
+import { statsR, hasExecutionReview, rMultiple } from "../utils/model";
 
 /**
  * Main Dashboard Page.
@@ -35,7 +36,7 @@ import { useLanguage } from "../context/LanguageContext";
  */
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const { activeAccount, loading: accountLoading } = useAccount();
 
   const [trades, setTrades] = useState([]);
@@ -96,6 +97,28 @@ export default function Dashboard() {
   }, [filtered, selectedDay]);
 
   // ==========================
+  // SUMMARY (top strip)
+  // ==========================
+  const summary = useMemo(() => {
+    const closed = filtered.filter(
+      (tr) => tr.profit_loss !== null && tr.profit_loss !== undefined && !isNaN(Number(tr.profit_loss)),
+    );
+    const pl = closed.reduce((acc, tr) => acc + Number(tr.profit_loss), 0);
+    const wins = closed.filter((tr) => Number(tr.profit_loss) > 0).length;
+    const r = statsR(filtered);
+    const balance = Number(activeAccount?.initialBalance) || 0;
+    return {
+      pl,
+      ret: balance > 0 ? (pl / balance) * 100 : null,
+      winRate: closed.length ? wins / closed.length : null,
+      expectancy: r.expectancy,
+      totalR: r.totalR,
+      n: filtered.length,
+      pending: filtered.filter((tr) => rMultiple(tr) !== null && !hasExecutionReview(tr)).length,
+    };
+  }, [filtered, activeAccount?.initialBalance]);
+
+  // ==========================
   // STATES
   // ==========================
   if (accountLoading || loading) {
@@ -128,156 +151,151 @@ export default function Dashboard() {
     exportTradesToExcel(filtered);
   };
 
+  const money = (v) =>
+    `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const tone = (v) => (v > 0 ? "text-emerald-400" : v < 0 ? "text-red-400" : "text-white");
+  const accountTypeLabel = { real: t("Real"), demo: t("Demo"), fondeo: t("Fondeo") }[activeAccount?.accountType] || "";
+
   // ==========================
   // RENDER
   // ==========================
   return (
-    <div className="container-fluid space-y-4">
-      {/* 
-        ===========================================================================
-        SECTION: EXPORT BUTTON
-        ===========================================================================
-      */}
-      <div className="row">
-        <div className="col-12 d-flex justify-content-between mb-3">
-          <button
-            onClick={() => navigate("/new-trade")}
-            className="btn btn-primary"
-          >
+    <div className="space-y-6">
+      {/* ======================= HEADER BAND ======================= */}
+      <div className="ficha-band px-4 px-md-5 py-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div className="text-3xl font-extrabold tracking-tight">MIKI TRADING</div>
+        <div className="d-flex flex-wrap align-items-center gap-3">
+          <div className="text-end">
+            <div className="text-lg font-bold uppercase tracking-wide">{t("Dashboard de trading")}</div>
+            <div className="text-sm opacity-75">
+              {activeAccount.name}
+              {accountTypeLabel && ` · ${accountTypeLabel}`}
+            </div>
+          </div>
+          <button onClick={() => navigate("/new-trade")} className="btn btn-light btn-sm fw-semibold">
             {t("New Trade")}
           </button>
-          <button
-            onClick={handleExport}
-            className="btn btn-success"
-          >
+          <button onClick={handleExport} className="btn btn-outline-light btn-sm">
             {t("Export to Excel")}
           </button>
         </div>
       </div>
 
-      {/* 
-        ===========================================================================
-        MAIN DASHBOARD LAYOUT (Sidebar + Main Content)
-        ===========================================================================
-      */}
-      <div className="row g-4 mb-4">
-        {/* SIDEBAR: LIVERMORE PANEL */}
+      {/* ======================= SUMMARY STRIP ======================= */}
+      <div className="ficha-panel px-4 py-3">
+        <div className="row g-3">
+          <div className="col-6 col-md">
+            <div className="ficha-label">{t("Resultado")}</div>
+            <div className={`text-3xl font-bold ${tone(summary.pl)}`}>{money(summary.pl)}</div>
+          </div>
+          <div className="col-6 col-md">
+            <div className="ficha-label">{t("Retorno")}</div>
+            <div className={`text-3xl font-bold ${tone(summary.ret)}`}>
+              {summary.ret === null ? "—" : `${summary.ret >= 0 ? "+" : ""}${summary.ret.toFixed(2)}%`}
+            </div>
+          </div>
+          <div className="col-6 col-md">
+            <div className="ficha-label">{t("Win rate")}</div>
+            <div className="text-3xl font-bold text-white">
+              {summary.winRate === null ? "—" : `${Math.round(summary.winRate * 100)}%`}
+            </div>
+          </div>
+          <div className="col-6 col-md">
+            <div className="ficha-label">{t("Expectativa")}</div>
+            <div className={`text-3xl font-bold ${tone(summary.expectancy)}`}>
+              {summary.expectancy === null
+                ? "—"
+                : `${summary.expectancy >= 0 ? "+" : ""}${summary.expectancy.toFixed(2)}R`}
+            </div>
+            <div className="text-xs text-zinc-500">
+              {t("R total")}: {summary.totalR >= 0 ? "+" : ""}{summary.totalR.toFixed(2)}R
+            </div>
+          </div>
+          <div className="col-6 col-md">
+            <div className="ficha-label">{t("Operaciones")}</div>
+            <div className="text-3xl font-bold text-white">{summary.n}</div>
+            {summary.pending > 0 && (
+              <div className="text-xs text-amber-400">{summary.pending} {t("sin revisar")}</div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="row g-4">
+        {/* ======================= SIDEBAR: PROTOCOL ======================= */}
         <div className="col-12 col-xl-3 order-2 order-xl-1">
-          <div className="sticky-top" style={{ top: '1rem' }}>
+          <div className="sticky-top" style={{ top: "1rem" }}>
+            <div className="ficha-section-title">{t("Protocolo")}</div>
             <LivermorePanel form={{}} isSidebar={true} />
           </div>
         </div>
 
-        {/* MAIN CONTENT */}
-        <div className="col-12 col-xl-9 order-1 order-xl-2 space-y-4">
-          {/* KEY STATISTICS CARDS */}
-          <div className="row g-4 mb-4">
-        {/* Local Time Card */}
-        <div className="col-12 col-md-4 flex flex-col">
-          <LocalTimeCard />
-        </div>
-        {/* Market Sessions Card */}
-        <div className="col-12 col-md-4 flex flex-col">
-          <MarketTimesCard />
-        </div>
-        {/* Economic Calendar Card */}
-        <div className="col-12 col-md-4 flex flex-col">
-          <EconomicCalendarCard />
-        </div>
-      </div>
-
-
-
-      {/* 
-        ===========================================================================
-        SECTION: SESSION FILTER
-        Allows filtering trades by viewing session (NY, London, etc.)
-        ===========================================================================
-      */}
-      <div className="row mb-4">
-        <div className="col-12">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 shadow-sm">
-            <div className="text-xs text-zinc-400 mb-2 uppercase tracking-wider font-semibold">{t("Filter by session")}</div>
-            <SessionFilter value={session} onChange={setSession} />
-          </div>
-        </div>
-      </div>
-
-      {/* 
-        ===========================================================================
-        SECTION: CHARTS
-        Visual representation of performance (Win/Loss, Equity Curve)
-        ===========================================================================
-      */}
-      <div className="row g-4 mb-4">
-        <div className="col-12 col-lg-6 flex flex-col">
-          <WinLossBar trades={filtered} />
-        </div>
-        <div className="col-12 col-lg-6 flex flex-col">
-          <WinLossPie trades={filtered} />
-        </div>
-        <div className="col-12">
-          <EquityCurve trades={filtered} />
-        </div>
-        <div className="col-12">
-          <ModelInsights trades={filtered} />
-        </div>
-      </div>
-
-      {/* 
-        ===========================================================================
-        SECTION: CALENDAR & HEATMAP
-        ===========================================================================
-      */}
-      <div className="row g-4 mb-4">
-        <div className="col-12 col-xl-8 flex flex-col">
-          <Calendar trades={filtered} onSelectDay={setSelectedDay} />
-        </div>
-        <div className="col-12 col-xl-4 flex flex-col">
-          <Heatmap trades={filtered} />
-        </div>
-      </div>
-
-      {/* 
-        ===========================================================================
-        SECTION: FILTER INDICATOR
-        Shows when a specific day is selected from the Calendar
-        ===========================================================================
-      */}
-      {selectedDay && (
-        <div className="row animate-in fade-in slide-in-from-top-2 duration-300 mb-4">
-          <div className="col-12">
-            <div className="alert bg-zinc-900 border-zinc-800 text-zinc-300 d-flex align-items-center justify-content-between">
-              <span>{t("Showing trades for:")} <strong className="text-white">{selectedDay}</strong></span>
-              <button
-                onClick={() => setSelectedDay(null)}
-                className="btn btn-sm btn-link text-indigo-400 text-decoration-none"
-              >
-                {t("Clear")}
-              </button>
+        {/* ======================= MAIN ======================= */}
+        <div className="col-12 col-xl-9 order-1 order-xl-2 space-y-8">
+          {/* MARKET */}
+          <section>
+            <div className="ficha-section-title">{t("Mercado hoy")}</div>
+            <div className="row g-4">
+              <div className="col-12 col-md-4 flex flex-col"><LocalTimeCard /></div>
+              <div className="col-12 col-md-4 flex flex-col"><MarketTimesCard /></div>
+              <div className="col-12 col-md-4 flex flex-col"><EconomicCalendarCard /></div>
             </div>
-          </div>
-        </div>
-      )}
+          </section>
 
-      {/* 
-        ===========================================================================
-        SECTION: TRADES TABLE / LIST
-        Responsive table component (Table on Desktop, Cards on Mobile)
-        ===========================================================================
-      */}
-      <div className="row">
-        <div className="col-12">
-          <TradesTable trades={dayFiltered} onRefresh={load} />
+          {/* PERFORMANCE */}
+          <section>
+            <div className="ficha-section-title d-flex flex-wrap align-items-end justify-content-between gap-2">
+              <span>{t("Rendimiento")}</span>
+              <div className="text-sm normal-case font-normal tracking-normal">
+                <SessionFilter value={session} onChange={setSession} />
+              </div>
+            </div>
+            <div className="row g-4">
+              <div className="col-12 col-lg-6 flex flex-col"><WinLossBar trades={filtered} /></div>
+              <div className="col-12 col-lg-6 flex flex-col"><WinLossPie trades={filtered} /></div>
+              <div className="col-12"><EquityCurve trades={filtered} /></div>
+            </div>
+          </section>
+
+          {/* MODEL & EXECUTION */}
+          <section>
+            <div className="ficha-section-title">{t("Modelo y ejecución")}</div>
+            <ModelInsights trades={filtered} />
+          </section>
+
+          {/* CALENDAR */}
+          <section>
+            <div className="ficha-section-title">{t("Calendario")}</div>
+            <div className="row g-4">
+              <div className="col-12 col-xl-8 flex flex-col">
+                <Calendar trades={filtered} onSelectDay={setSelectedDay} />
+              </div>
+              <div className="col-12 col-xl-4 flex flex-col"><Heatmap trades={filtered} /></div>
+            </div>
+          </section>
+
+          {/* TRADES */}
+          <section>
+            <div className="ficha-section-title d-flex flex-wrap align-items-end justify-content-between gap-2">
+              <span>{t("Operaciones")}</span>
+              {selectedDay && (
+                <span className="text-sm normal-case font-normal tracking-normal text-zinc-400">
+                  {t("Showing trades for:")} <strong className="text-white">{selectedDay}</strong>{" "}
+                  <button
+                    onClick={() => setSelectedDay(null)}
+                    className="btn btn-sm btn-link text-indigo-400 text-decoration-none p-0 ms-2"
+                  >
+                    {t("Clear")}
+                  </button>
+                </span>
+              )}
+            </div>
+            <TradesTable trades={dayFiltered} onRefresh={load} />
+          </section>
         </div>
       </div>
 
-      {/* 
-        ===========================================================================
-        DRAWER: DAY DETAIL
-        Slide-out drawer when a day is selected
-        ===========================================================================
-      */}
+      {/* DRAWER: DAY DETAIL */}
       {selectedDay && (
         <DayDrawer
           day={selectedDay}
@@ -286,8 +304,6 @@ export default function Dashboard() {
           onRefresh={load}
         />
       )}
-        </div> {/* End of Main Content Column */}
-      </div> {/* End of Dashboard Row */}
     </div>
   );
 }

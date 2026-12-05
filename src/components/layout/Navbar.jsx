@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useAccount } from "../../context/AccountContext";
 import { useLanguage, LanguageSwitcher } from "../../context/LanguageContext";
+import { ThemeSwitcher } from "../../context/ThemeContext";
 import { LogOut } from "lucide-react";
 import mikiLogo from "../../assets/mikiLogo";
 
@@ -119,6 +120,7 @@ export default function Navbar() {
             )}
 
             <LanguageSwitcher />
+            <ThemeSwitcher t={t} />
 
             <div className="d-flex align-items-center gap-3">
               <span className="text-xs text-zinc-400 d-xxl-none">{user?.email}</span>
