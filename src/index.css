@@ -8,6 +8,17 @@
   --ficha-panel: var(--color-zinc-900);
   --ficha-panel-border: var(--color-zinc-800);
   --ficha-label: var(--color-zinc-500);
+
+  /* Annual heatmap: 4 clearly different shades per side (dark theme: brighter = bigger) */
+  --hm-win-1: #0e4429;
+  --hm-win-2: #006d32;
+  --hm-win-3: #26a641;
+  --hm-win-4: #4ae168;
+  --hm-loss-1: #4c0519;
+  --hm-loss-2: #8f1534;
+  --hm-loss-3: #e11d48;
+  --hm-loss-4: #ff7a93;
+  --hm-even: #71717a;
 }
 
 /* ===========================================================================
@@ -69,6 +80,17 @@ html[data-theme="light"] {
   --ficha-panel: #f4f7fb;
   --ficha-panel-border: #cfd9e6;
   --ficha-label: #5b6b80;
+
+  /* Annual heatmap, light theme: darker = bigger */
+  --hm-win-1: #bbf7d0;
+  --hm-win-2: #4ade80;
+  --hm-win-3: #16a34a;
+  --hm-win-4: #14532d;
+  --hm-loss-1: #fecdd3;
+  --hm-loss-2: #fb7185;
+  --hm-loss-3: #e11d48;
+  --hm-loss-4: #881337;
+  --hm-even: #94a3b8;
 }
 
 /* …except on solid colored buttons/badges, where text must stay white */
