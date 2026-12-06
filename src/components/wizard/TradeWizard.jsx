@@ -6,6 +6,7 @@ import {
   updateTrade,
   uploadEntryImage,
   uploadReviewImage,
+  uploadContextImage,
 } from "../../api/trades";
 import { getStrategies, getPatterns } from "../../api/admin";
 
@@ -190,6 +191,13 @@ export default function TradeWizard() {
         outcome: trade.outcome || undefined, // ✅ FIX: Avoid empty string for Enum
         daily_bias: trade.daily_bias || null, // null clears it when editing
         confluences: trade.confluences || [],
+        // Ficha fields: null clears them when editing (and avoids empty enums)
+        timeframe: trade.timeframe || null,
+        stage: trade.stage || null,
+        close_type: trade.close_type || null,
+        copied_accounts: (trade.copied_accounts || []).map((a) => a.trim()).filter(Boolean),
+        emotional_state_during: trade.emotional_state_during || null,
+        emotional_intensity: trade.emotional_intensity ? Number(trade.emotional_intensity) : null,
       };
 
       let savedTrade;
@@ -204,6 +212,10 @@ export default function TradeWizard() {
       // ==========================
       if (trade._entryImageFile) {
         await uploadEntryImage(savedTrade._id, trade._entryImageFile);
+      }
+
+      if (trade._contextImageFile) {
+        await uploadContextImage(savedTrade._id, trade._contextImageFile);
       }
 
       if (trade._reviewImageFile) {

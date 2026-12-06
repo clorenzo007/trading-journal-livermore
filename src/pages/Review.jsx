@@ -50,6 +50,9 @@ export default function Review() {
         <Row label="Symbol" value={trade.symbol} />
         <Row label="Strategy" value={trade.strategy_type} />
         <Row label="Pattern" value={trade.pattern} />
+        <Row label="Timeframe de entrada" value={trade.timeframe} />
+        <Row label="Etapa" value={trade.stage ? t(trade.stage) : ""} />
+        <Row label="Cuentas" value={(trade.copied_accounts || []).join(" · ")} />
         <Row label="Entry date" value={trade.entry_date} />
         <Row label="Entry price" value={trade.entry_price} />
         <Row label="Position size" value={trade.position_size} />
@@ -59,8 +62,10 @@ export default function Review() {
         <Row label="Exit price" value={trade.exit_price} />
         <Row label="P/L" value={trade.profit_loss} />
         <Row label="Outcome" value={trade.outcome ? t(trade.outcome) : ""} />
+        <Row label="Tipo de cierre" value={trade.close_type ? t(trade.close_type) : ""} />
         <Row label="Emotion (pre)" value={trade.emotional_state_pre} />
         <Row label="Reason entry" value={trade.reason_for_entry} />
+        <Row label="Emoción (durante)" value={[trade.emotional_state_during, trade.emotional_intensity ? `${t("Intensidad")} ${trade.emotional_intensity}/5` : ""].filter(Boolean).join(" · ")} />
         <Row label="Emotion (post)" value={trade.emotional_state_post} />
         <Row label="Reason exit" value={trade.reason_for_exit} />
         <Row label="Review notes" value={trade.review_notes} />
@@ -72,37 +77,28 @@ export default function Review() {
         <TradeModelSummary trade={trade} />
       </div>
 
-      {/* IMAGES */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {trade.entryImage?.url && (
-          <div>
-            <div className="text-sm text-zinc-400 mb-2">{t("Entry Image")}</div>
-            <img
-              src={trade.entryImage.url}
-              className="rounded-lg border border-zinc-800 cursor-zoom-in hover:opacity-80 transition-opacity"
-              onClick={() => setViewer(trade.entryImage.url)}
-            />
+      {/* IMAGES: context, entry, close */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          ["contextImage", "Contexto (HTF)"],
+          ["entryImage", "Entrada"],
+          ["reviewImage", "Cierre"],
+        ].map(([key, label]) => (
+          <div key={key} className="ficha-panel p-3">
+            <div className="text-sm font-semibold mb-2" style={{ color: "var(--brand-title)" }}>{t(label)}</div>
+            {trade[key]?.url ? (
+              <img
+                src={trade[key].url}
+                alt={t(label)}
+                className="rounded-lg border border-zinc-800 cursor-zoom-in hover:opacity-80 transition-opacity w-full"
+                onClick={() => setViewer(trade[key].url)}
+              />
+            ) : (
+              <div className="text-zinc-600 text-sm py-4">{t("Sin captura")}</div>
+            )}
           </div>
-        )}
-
-        {!trade.entryImage?.url && (
-          <div className="text-zinc-600 text-sm">{t("No entry image")}</div>
-        )}
-
-        {trade.reviewImage?.url && (
-          <div>
-            <div className="text-sm text-zinc-400 mb-2">{t("Review Image")}</div>
-            <img
-              src={trade.reviewImage.url}
-              className="rounded-lg border border-zinc-800 cursor-pointer hover:opacity-80"
-              onClick={() => setViewer(trade.reviewImage.url)}
-            />
-          </div>
-        )}
+        ))}
       </div>
-      {!trade.reviewImage?.url && (
-        <div className="text-zinc-600 text-sm">{t("No review image")}</div>
-      )}
 
       {/* ACTIONS */}
       <div className="flex justify-between">
