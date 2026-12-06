@@ -43,6 +43,14 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState("All");
   const [selectedDay, setSelectedDay] = useState(null);
+  // Month shown by the calendar and the heatmap (kept in sync)
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const d = new Date();
+    return { year: d.getFullYear(), month: d.getMonth() };
+  });
+  const calYear = calendarMonth.year;
+  const calMonth = calendarMonth.month;
+  const setCalMonth = (year, month) => setCalendarMonth({ year, month });
 
   // ==========================
   // LOAD TRADES
@@ -268,9 +276,9 @@ export default function Dashboard() {
             <div className="ficha-section-title">{t("Calendario")}</div>
             <div className="row g-4">
               <div className="col-12 col-xl-8 flex flex-col">
-                <Calendar trades={filtered} onSelectDay={setSelectedDay} />
+                <Calendar trades={filtered} onSelectDay={setSelectedDay} year={calYear} month={calMonth} onMonthChange={setCalMonth} />
               </div>
-              <div className="col-12 col-xl-4 flex flex-col"><Heatmap trades={filtered} /></div>
+              <div className="col-12 col-xl-4 flex flex-col"><Heatmap trades={filtered} year={calYear} month={calMonth} onMonthChange={setCalMonth} /></div>
             </div>
           </section>
 
