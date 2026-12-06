@@ -7,9 +7,11 @@ import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext";
 import { AccountProvider } from "./context/AccountContext";
 import { LanguageProvider } from "./context/LanguageContext";
+import { ThemeProvider } from "./context/ThemeContext";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
+    <ThemeProvider>
     <LanguageProvider>
     <BrowserRouter>
       <AuthProvider>
@@ -19,5 +21,6 @@ createRoot(document.getElementById("root")).render(
       </AuthProvider>
     </BrowserRouter>
     </LanguageProvider>
+    </ThemeProvider>
   </StrictMode>,
 );

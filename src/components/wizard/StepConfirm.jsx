@@ -88,6 +88,9 @@ export default function StepConfirm({ trade, onNext, onBack }) {
         <Row label="Symbol" value={trade.symbol} />
         <Row label="Strategy" value={trade.strategy_type} />
         <Row label="Pattern" value={trade.pattern} />
+        <Row label="Timeframe de entrada" value={trade.timeframe} />
+        <Row label="Etapa" value={trade.stage ? t(trade.stage) : ""} />
+        <Row label="Cuentas" value={(trade.copied_accounts || []).map((a) => a.trim()).filter(Boolean).join(" · ")} />
         <Row label="Entry date" value={trade.entry_date} />
         <Row label="Entry price" value={trade.entry_price} />
         <Row label="Position size" value={trade.position_size} />
@@ -97,6 +100,8 @@ export default function StepConfirm({ trade, onNext, onBack }) {
         <Row label="Exit price" value={trade.exit_price} />
         <Row label="P/L" value={trade.profit_loss} />
         <Row label="Outcome" value={trade.outcome ? t(trade.outcome) : ""} />
+        <Row label="Tipo de cierre" value={trade.close_type ? t(trade.close_type) : ""} />
+        <Row label="Emoción (durante)" value={[trade.emotional_state_during, trade.emotional_intensity ? `${t("Intensidad")} ${trade.emotional_intensity}/5` : ""].filter(Boolean).join(" · ")} />
         <TradeModelSummary trade={trade} />
       </div>
 
@@ -118,21 +123,19 @@ export default function StepConfirm({ trade, onNext, onBack }) {
         </div>
       )}
 
-      {/* IMAGES PREVIEW */}
-      <div className="grid grid-cols-2 gap-4">
-        {trade.entryImage?.url && (
-          <img
-            src={trade.entryImage.url}
-            alt={t("Entry")}
-            className="h-32 object-cover rounded border border-zinc-800"
-          />
-        )}
-        {trade.reviewImage?.url && (
-          <img
-            src={trade.reviewImage.url}
-            alt={t("Review")}
-            className="h-32 object-cover rounded border border-zinc-800"
-          />
+      {/* IMAGES PREVIEW: context, entry, close */}
+      <div className="grid grid-cols-3 gap-4">
+        {["contextImage", "entryImage", "reviewImage"].map((k) =>
+          trade[k]?.url ? (
+            <img
+              key={k}
+              src={trade[k].url}
+              alt={t({ contextImage: "Contexto (HTF)", entryImage: "Entrada", reviewImage: "Cierre" }[k])}
+              className="h-32 w-full object-cover rounded border border-zinc-800"
+            />
+          ) : (
+            <div key={k} />
+          ),
         )}
       </div>
 

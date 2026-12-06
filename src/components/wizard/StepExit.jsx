@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import WizardCard from "./WizardCard";
+import { CLOSE_TYPES } from "../../utils/model";
 import { useLanguage } from "../../context/LanguageContext";
 
 // 👉 Fecha y hora LOCAL compatible con datetime-local
@@ -199,6 +200,27 @@ export default function StepExit({
             <option value="Loss">{t("Loss")}</option>
             <option value="Break-even">{t("Break-even")}</option>
           </select>
+        </div>
+
+        {/* CLOSE TYPE */}
+        <div>
+          <label className="block text-sm text-zinc-400 mb-1">{t("Tipo de cierre")}</label>
+          <div className="flex flex-wrap gap-2">
+            {CLOSE_TYPES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setTrade({ close_type: trade.close_type === c ? "" : c })}
+                className={`px-3 py-1.5 rounded-lg text-sm border ${
+                  trade.close_type === c
+                    ? "bg-indigo-600 border-indigo-500 text-white"
+                    : "bg-zinc-950 border-zinc-800 text-zinc-400 hover:bg-zinc-900"
+                }`}
+              >
+                {t(c)}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* ERRORS */}

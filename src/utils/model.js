@@ -67,3 +67,10 @@ export function statsR(trades) {
 export function hasExecutionReview(trade) {
   return typeof trade?.review?.followedPlan === "boolean";
 }
+
+// ======================
+// Trade sheet ("ficha") fields
+// ======================
+export const TIMEFRAMES = ["15s", "30s", "1m", "2m", "3m", "5m", "15m", "1h"];
+export const STAGES = ["Evaluación", "Express", "Fondeada", "Personal", "Backtest"];
+export const CLOSE_TYPES = ["TP", "SL", "BE", "BE positivo", "Parcial", "Manual"];

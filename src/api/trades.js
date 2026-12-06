@@ -134,9 +134,21 @@ export function uploadReviewImage(tradeId, file, onProgress) {
   );
 }
 
+export function uploadContextImage(tradeId, file, onProgress) {
+  return uploadWithProgress(
+    `${API_URL}/trades/${tradeId}/context-image`,
+    file,
+    onProgress
+  );
+}
+
 // =======================
 // DELETE IMAGES
 // =======================
+
+export function deleteContextImage(tradeId) {
+  return api(`/trades/${tradeId}/context-image`, { method: "DELETE" });
+}
 
 export function deleteEntryImage(tradeId) {
   return api(`/trades/${tradeId}/entry-image`, { method: "DELETE" });

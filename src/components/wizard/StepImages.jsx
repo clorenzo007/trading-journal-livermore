@@ -1,38 +1,103 @@
 import { useState } from "react";
-import EntryImageUploader from "../EntryImageUploader";
-import ReviewImageUploader from "../ReviewImageUploader";
 import FullscreenViewer from "../FullscreenViewer";
-import { deleteReviewImage, deleteEntryImage } from "../../api/trades";
+import {
+  uploadEntryImage,
+  uploadReviewImage,
+  uploadContextImage,
+  deleteEntryImage,
+  deleteReviewImage,
+  deleteContextImage,
+} from "../../api/trades";
 import { useLanguage } from "../../context/LanguageContext";
 
 /**
- * Wizard Step: Images.
- * Interfaces for uploading Entry and Review screenshots.
- * Handles both local file selection (for new trades) and API deletion (for existing trades).
+ * The three screenshots of the trade sheet ("ficha"):
+ * context (higher timeframe), entry and close.
+ * `close` keeps the historical field name `reviewImage`.
  */
-export default function StepImages({ trade, setTrade, onNext, onBack }) {
-  const [view, setView] = useState(null);
-  const [loading, setLoading] = useState(false);
+const IMAGE_SLOTS = [
+  { key: "contextImage", fileKey: "_contextImageFile", label: "Contexto (HTF)", upload: uploadContextImage, remove: deleteContextImage },
+  { key: "entryImage", fileKey: "_entryImageFile", label: "Entrada", upload: uploadEntryImage, remove: deleteEntryImage },
+  { key: "reviewImage", fileKey: "_reviewImageFile", label: "Cierre", upload: uploadReviewImage, remove: deleteReviewImage },
+];
+
+function ImageSlot({ slot, trade, setTrade, onView }) {
   const { t } = useLanguage();
+  const [busy, setBusy] = useState(false);
+  const img = trade[slot.key];
 
-  const handleDelete = async (type) => {
-    if (!trade._id) {
-       // Just clear local state for new trades
-       setTrade({ [type === 'entry' ? 'entryImage' : 'reviewImage']: null, [type === 'entry' ? '_entryImageFile' : '_reviewImageFile']: null });
-       return;
+  const onFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // Existing trade: upload right away. New trade: preview now, upload on save.
+    if (trade._id) {
+      try {
+        setBusy(true);
+        const updated = await slot.upload(trade._id, file);
+        setTrade({ [slot.key]: updated[slot.key] });
+      } catch {
+        alert(t("Error subiendo imagen"));
+      } finally {
+        setBusy(false);
+      }
+      return;
     }
+    setTrade({ [slot.key]: { url: URL.createObjectURL(file) }, [slot.fileKey]: file });
+  };
 
+  const onDelete = async () => {
+    if (!trade._id) {
+      setTrade({ [slot.key]: null, [slot.fileKey]: null });
+      return;
+    }
     try {
-      setLoading(true);
-      if (type === 'entry') await deleteEntryImage(trade._id);
-      else await deleteReviewImage(trade._id);
-      setTrade({ [type === 'entry' ? 'entryImage' : 'reviewImage']: null });
+      setBusy(true);
+      await slot.remove(trade._id);
+      setTrade({ [slot.key]: null });
     } catch {
       alert(t("Error eliminando imagen"));
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
+
+  return (
+    <div className="space-y-2">
+      <div className="text-xs font-bold uppercase tracking-widest text-zinc-500">{t(slot.label)}</div>
+      {img?.url ? (
+        <div className="relative group">
+          <img
+            src={img.url}
+            alt={t(slot.label)}
+            className="w-full h-48 object-cover rounded-xl cursor-zoom-in border border-zinc-800"
+            onClick={() => onView(img.url)}
+          />
+          <button
+            type="button"
+            onClick={onDelete}
+            disabled={busy}
+            className="absolute top-2 right-2 p-2 bg-rose-600 rounded-lg text-white text-xs shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+          >
+            {t("Eliminar")}
+          </button>
+        </div>
+      ) : (
+        <label className="h-48 border-2 border-dashed border-zinc-800 rounded-xl hover:border-zinc-600 transition-colors d-flex flex-column align-items-center justify-content-center gap-1 cursor-pointer text-center px-3">
+          <span className="text-sm text-zinc-400">{busy ? t("Subiendo…") : t("Elegí una imagen")}</span>
+          <span className="text-xs text-zinc-600">PNG / JPG</span>
+          <input type="file" accept="image/*" className="d-none" onChange={onFile} disabled={busy} />
+        </label>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Wizard Step: Images (context, entry, close).
+ */
+export default function StepImages({ trade, setTrade, onNext, onBack }) {
+  const [view, setView] = useState(null);
+  const { t } = useLanguage();
 
   return (
     <div className="space-y-6">
@@ -43,79 +108,11 @@ export default function StepImages({ trade, setTrade, onNext, onBack }) {
       </div>
 
       <div className="row g-4">
-        {/* 
-          ==========================================================
-          ENTRY IMAGE SECTION
-          - Mobile: Full width (col-12)
-          - Desktop: Half width (col-md-6)
-          ==========================================================
-        */}
-        <div className="col-12 col-md-6">
-          <div className="space-y-3">
-            <div className="text-xs font-bold uppercase tracking-widest text-zinc-500">{t("Entry Image")}</div>
-
-            {trade.entryImage?.url ? (
-              <div className="relative group">
-                <img
-                  src={trade.entryImage.url}
-                  alt={t("Entry")}
-                  className="w-full h-64 object-cover rounded-xl cursor-zoom-in border border-zinc-800"
-                  onClick={() => setView(trade.entryImage.url)}
-                />
-                <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                   <button
-                     onClick={() => handleDelete('entry')}
-                     className="p-2 bg-rose-600 rounded-lg text-white text-xs shadow-lg"
-                     disabled={loading}
-                   >
-                     {t("Eliminar")}
-                   </button>
-                </div>
-              </div>
-            ) : (
-              <div className="p-8 border-2 border-dashed border-zinc-800 rounded-xl hover:border-zinc-700 transition-colors h-100 d-flex flex-column justify-content-center">
-                <EntryImageUploader trade={trade} setTrade={setTrade} />
-              </div>
-            )}
+        {IMAGE_SLOTS.map((slot) => (
+          <div key={slot.key} className="col-12 col-md-4">
+            <ImageSlot slot={slot} trade={trade} setTrade={setTrade} onView={setView} />
           </div>
-        </div>
-
-        {/* 
-          ==========================================================
-          REVIEW IMAGE SECTION
-          - Mobile: Full width (col-12)
-          - Desktop: Half width (col-md-6)
-          ==========================================================
-        */}
-        <div className="col-12 col-md-6">
-          <div className="space-y-3">
-            <div className="text-xs font-bold uppercase tracking-widest text-zinc-500">{t("Review Image")}</div>
-
-            {trade.reviewImage?.url ? (
-              <div className="relative group">
-                <img
-                  src={trade.reviewImage.url}
-                  alt={t("Review")}
-                  className="w-full h-64 object-cover rounded-xl cursor-zoom-in border border-zinc-800"
-                  onClick={() => setView(trade.reviewImage.url)}
-                />
-                <div className="absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                   <button
-                     onClick={() => handleDelete('review')}
-                     className="p-2 bg-rose-600 rounded-lg text-white text-xs shadow-lg"
-                     disabled={loading}
-                   >
-                     {t("Eliminar")}
-                   </button>
-                </div>
-              </div>
-            ) : (
-              <div className="p-8 border-2 border-dashed border-zinc-800 rounded-xl hover:border-zinc-700 transition-colors h-100 d-flex flex-column justify-content-center">
-                <ReviewImageUploader trade={trade} setTrade={setTrade} />
-              </div>
-            )}
-          </div>
-        </div>
+        ))}
       </div>
 
       {view && <FullscreenViewer src={view} onClose={() => setView(null)} />}

@@ -22,7 +22,7 @@ const GREEN_LIGHT = [74, 222, 128]; // #4ade80
 const GREEN_DARK = [22, 163, 74]; // #16a34a
 const RED_LIGHT = [248, 113, 113]; // #f87171
 const RED_DARK = [220, 38, 38]; // #dc2626
-const NEUTRAL = "#27272a";
+const NEUTRAL = "var(--color-zinc-800)"; // follows the theme (dark/light)
 
 /**
  * Activity Heatmap (GitHub style).
