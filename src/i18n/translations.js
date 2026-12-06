@@ -647,5 +647,10 @@ export const translations = {
     "Parcial": "Partial",
     "Manual": "Manual",
     "BE positivo": "Positive BE",
+    "Mes anterior": "Previous month",
+    "Mes siguiente": "Next month",
+    "Mes": "Month",
+    "Año": "Year",
+    "Hoy": "Today",
   },
 };

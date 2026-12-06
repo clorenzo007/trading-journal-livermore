@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import DayTooltip from "./DayTooltip";
 import { useLanguage } from "../../context/LanguageContext";
+import MonthPicker from "./MonthPicker";
 
 function formatDate(d) {
   return d.toISOString().slice(0, 10);
@@ -33,11 +34,23 @@ const NEUTRAL = "var(--color-zinc-800)"; // follows the theme (dark/light)
  * - Interpolates color from Red (Loss) to Green (Win) based on relative performance.
  * - Darker colors indicate higher magnitude of P&L.
  */
-export default function Heatmap({ trades }) {
+export default function Heatmap({ trades, year: yearProp, month: monthProp, onMonthChange }) {
   const today = new Date();
-  const { t: tr, locale } = useLanguage();
-  const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth());
+  const { t: tr } = useLanguage();
+  // Month shown: controlled by the parent when it passes year/month (so the
+  // calendar and the heatmap move together), otherwise internal state.
+  const [ownYear, setOwnYear] = useState(today.getFullYear());
+  const [ownMonth, setOwnMonth] = useState(today.getMonth());
+  const controlled = yearProp !== undefined && monthProp !== undefined;
+  const year = controlled ? yearProp : ownYear;
+  const month = controlled ? monthProp : ownMonth;
+  const changeMonth = (y, m) => {
+    if (onMonthChange) onMonthChange(y, m);
+    if (!controlled) {
+      setOwnYear(y);
+      setOwnMonth(m);
+    }
+  };
 
   const [hoveredDay, setHoveredDay] = useState(null);
   const [hoverPos, setHoverPos] = useState({ x: 0, y: 0 });
@@ -96,43 +109,12 @@ export default function Heatmap({ trades }) {
     }
   }
 
-  function prevMonth() {
-    if (month === 0) {
-      setMonth(11);
-      setYear((y) => y - 1);
-    } else {
-      setMonth((m) => m - 1);
-    }
-  }
 
-  function nextMonth() {
-    if (month === 11) {
-      setMonth(0);
-      setYear((y) => y + 1);
-    } else {
-      setMonth((m) => m + 1);
-    }
-  }
 
   return (
     <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 relative overflow-x-auto h-full">
       <div className="min-w-[350px]">
-      <div className="flex justify-between items-center mb-3">
-        <button onClick={prevMonth} className="px-2 py-1 bg-zinc-800 rounded">
-          ←
-        </button>
-
-        <div className="font-semibold">
-          {new Date(year, month).toLocaleString(locale, {
-            month: "long",
-            year: "numeric",
-          })}
-        </div>
-
-        <button onClick={nextMonth} className="px-2 py-1 bg-zinc-800 rounded">
-          →
-        </button>
-      </div>
+      <MonthPicker year={year} month={month} onChange={changeMonth} trades={trades} compact />
 
       <div className="grid grid-cols-7 gap-2">
         {days.map((d, i) => {
