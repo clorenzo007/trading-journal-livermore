@@ -275,10 +275,10 @@ export default function Dashboard() {
           <section>
             <div className="ficha-section-title">{t("Calendario")}</div>
             <div className="row g-4">
-              <div className="col-12 col-xl-8 flex flex-col">
+              <div className="col-12 col-xxl-8 flex flex-col">
                 <Calendar trades={filtered} onSelectDay={setSelectedDay} year={calYear} month={calMonth} onMonthChange={setCalMonth} />
               </div>
-              <div className="col-12 col-xl-4 flex flex-col"><Heatmap trades={filtered} year={calYear} month={calMonth} onMonthChange={setCalMonth} /></div>
+              <div className="col-12 col-xxl-4 flex flex-col"><Heatmap trades={filtered} year={calYear} month={calMonth} onMonthChange={setCalMonth} /></div>
             </div>
           </section>
 
