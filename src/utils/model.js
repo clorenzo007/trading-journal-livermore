@@ -17,6 +17,32 @@ export const MODEL_CHECKLIST = [
 
 export const DAILY_BIAS = ["Up", "Down", "Neutral"];
 
+// ======================
+// No-trade days
+// ======================
+// Why a watched session ended without a trade. Keys are stored in the DB.
+export const NO_TRADE_REASONS = [
+  { key: "no_conditions", label: "No se dieron las condiciones del modelo" },
+  { key: "against_bias", label: "El setup se dio solo en contra del sesgo" },
+  { key: "rr_below_min", label: "Setup válido pero el R:R no llegaba a 1" },
+  { key: "small_first_fvg", label: "El 1er FVG no llegó al tamaño mínimo" },
+  { key: "outside_window", label: "El setup llegó fuera del horario (9:30–11:00)" },
+  { key: "news", label: "Noticia / evento de alto impacto" },
+  { key: "other", label: "Otro motivo" },
+];
+
+export const BIAS_SOURCES = [
+  { key: "crt", label: "CRT" },
+  { key: "trend", label: "Tendencia diaria" },
+  { key: "none", label: "Sin sesgo" },
+];
+
+export const BIAS_PLAYED_OUT = [
+  { key: "yes", label: "Sí" },
+  { key: "partial", label: "Parcialmente" },
+  { key: "no", label: "No" },
+];
+
 export const EXECUTION_MISTAKES = [
   { key: "no_confirmation", label: "Entré sin confirmación" },
   { key: "against_bias", label: "Entré contra el sesgo" },

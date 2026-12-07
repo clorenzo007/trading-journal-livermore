@@ -74,6 +74,11 @@ export default function Navbar() {
               </NavLink>
             </li>
             <li className="nav-item">
+              <NavLink to="/no-trade-days" className={linkClass} onClick={() => setIsNavCollapsed(true)}>
+                {t("Días sin trade")}
+              </NavLink>
+            </li>
+            <li className="nav-item">
               <NavLink to="/entries" className={linkClass} onClick={() => setIsNavCollapsed(true)}>
                 {t("Entry Setups")}
               </NavLink>
