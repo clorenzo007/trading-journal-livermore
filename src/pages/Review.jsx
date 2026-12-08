@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getTradeById } from "../api/trades";
+import { getTradeById, deleteTrade } from "../api/trades";
 import FullscreenViewer from "../components/FullscreenViewer";
+import ConfirmModal from "../components/ui/ConfirmModal";
 import TradeModelSummary from "../components/trades/TradeModelSummary";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -25,7 +26,25 @@ export default function Review() {
   const navigate = useNavigate();
   const [trade, setTrade] = useState(null);
   const [viewer, setViewer] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
   const { t } = useLanguage();
+
+  async function handleDelete() {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteTrade(id);
+      navigate("/trades", { replace: true });
+    } catch (err) {
+      console.error("DELETE TRADE ERROR:", err);
+      setDeleteError(t("No se pudo eliminar el trade"));
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  }
 
   useEffect(() => {
     async function load() {
@@ -101,7 +120,8 @@ export default function Review() {
       </div>
 
       {/* ACTIONS */}
-      <div className="flex justify-between">
+      {deleteError && <div className="text-sm text-rose-400">{deleteError}</div>}
+      <div className="flex justify-between gap-3">
         <button
           onClick={() => navigate(-1)}
           className="bg-zinc-700 px-4 py-2 rounded"
@@ -109,13 +129,34 @@ export default function Review() {
           {t("Exit")}
         </button>
 
-        <button
-          onClick={() => navigate(`/edit/${trade._id}`)}
-          className="bg-indigo-600 px-4 py-2 rounded"
-        >
-          {t("Edit Trade")}
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={() => setConfirmDelete(true)}
+            disabled={deleting}
+            className="bg-rose-700 hover:bg-rose-600 disabled:opacity-50 px-4 py-2 rounded"
+          >
+            {deleting ? t("Eliminando...") : t("Eliminar trade")}
+          </button>
+
+          <button
+            onClick={() => navigate(`/edit/${trade._id}`)}
+            className="bg-indigo-600 px-4 py-2 rounded"
+          >
+            {t("Edit Trade")}
+          </button>
+        </div>
       </div>
+
+      <ConfirmModal
+        open={confirmDelete}
+        onClose={() => !deleting && setConfirmDelete(false)}
+        onConfirm={handleDelete}
+        title={t("¿Eliminar este trade?")}
+        message={t("Se borra el trade de {symbol} del {date}. No se puede deshacer.", {
+          symbol: trade.symbol || "",
+          date: (trade.entry_date || "").replace("T", " "),
+        })}
+      />
 
       {/* FULLSCREEN VIEWER */}
       {viewer && (

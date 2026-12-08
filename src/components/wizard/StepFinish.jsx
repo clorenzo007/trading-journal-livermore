@@ -5,7 +5,7 @@ import { useLanguage } from "../../context/LanguageContext";
  * Wizard Step: Final Action.
  * The final screen before saving the trade to the database.
  */
-export default function StepFinish({ trade, onBack, onFinish, onCancel }) {
+export default function StepFinish({ trade, onBack, onFinish, onCancel, saving = false }) {
   const { t } = useLanguage();
   return (
     <WizardCard title="Trade ready" onCancel={onCancel}>
@@ -34,16 +34,19 @@ export default function StepFinish({ trade, onBack, onFinish, onCancel }) {
         <div className="flex justify-between pt-6">
           <button
             onClick={onBack}
-            className="px-5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700"
+            disabled={saving}
+            className="px-5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50"
           >
             {t("Back")}
           </button>
 
+          {/* Disabled while saving: repeated clicks used to create duplicate trades */}
           <button
             onClick={onFinish}
-            className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-medium"
+            disabled={saving}
+            className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-medium disabled:opacity-50 disabled:cursor-wait"
           >
-            {t("Save trade")}
+            {saving ? t("Saving...") : t("Save trade")}
           </button>
         </div>
       </div>
