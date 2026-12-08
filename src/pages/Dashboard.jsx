@@ -160,7 +160,7 @@ export default function Dashboard() {
   const money = (v) =>
     `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const tone = (v) => (v > 0 ? "text-emerald-400" : v < 0 ? "text-red-400" : "text-white");
-  const accountTypeLabel = { real: t("Real"), demo: t("Demo"), fondeo: t("Fondeo") }[activeAccount?.accountType] || "";
+  const accountTypeLabel = { real: t("Real"), evaluacion: t("Evaluación"), demo: t("Demo"), fondeo: t("Fondeo") }[activeAccount?.accountType] || "";
 
   // ==========================
   // RENDER
