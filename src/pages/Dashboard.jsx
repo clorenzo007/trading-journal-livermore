@@ -19,7 +19,7 @@ import DayDrawer from "../components/dashboard/DayDrawer";
 
 import { withSession } from "../utils/sessions";
 import LivermorePanel from "../components/wizard/LivermorePanel";
-import { exportTradesToExcel } from "../utils/exportTrades";
+import ExportTradesModal from "../components/export/ExportTradesModal";
 import { useLanguage } from "../context/LanguageContext";
 import { statsR, hasExecutionReview, rMultiple } from "../utils/model";
 
@@ -42,6 +42,7 @@ export default function Dashboard() {
   const [trades, setTrades] = useState([]);
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState("All");
+  const [exportOpen, setExportOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState(null);
   // Month shown by the calendar and the heatmap (kept in sync)
   const [calendarMonth, setCalendarMonth] = useState(() => {
@@ -155,9 +156,6 @@ export default function Dashboard() {
     );
   }
 
-  const handleExport = () => {
-    exportTradesToExcel(filtered);
-  };
 
   const money = (v) =>
     `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -183,8 +181,8 @@ export default function Dashboard() {
           <button onClick={() => navigate("/new-trade")} className="btn btn-light btn-sm fw-semibold">
             {t("New Trade")}
           </button>
-          <button onClick={handleExport} className="btn btn-outline-light btn-sm">
-            {t("Export to Excel")}
+          <button onClick={() => setExportOpen(true)} className="btn btn-outline-light btn-sm">
+            {t("Exportar")}
           </button>
         </div>
       </div>
@@ -320,6 +318,14 @@ export default function Dashboard() {
           onRefresh={load}
         />
       )}
+
+      {/* EXPORT DIALOG: all trades of the account, filtered inside the dialog */}
+      <ExportTradesModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        trades={trades}
+        accountName={activeAccount?.name || ""}
+      />
     </div>
   );
 }

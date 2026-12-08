@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   createTrade,
@@ -81,6 +81,7 @@ export default function TradeWizard() {
   });
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [error, setError] = useState(null);
 
   const TOTAL_STEPS = 11;
@@ -166,6 +167,8 @@ export default function TradeWizard() {
   // SAVE (ONLY HERE)
   // ======================
   async function saveTrade() {
+    // Ignore repeated clicks while a save is in flight (avoids duplicate trades)
+    if (savingRef.current) return;
     const validationError = validateTrade();
     if (validationError) {
       setError(validationError);
@@ -173,6 +176,7 @@ export default function TradeWizard() {
     }
 
     try {
+      savingRef.current = true;
       setSaving(true);
       setError(null);
 
@@ -227,6 +231,7 @@ export default function TradeWizard() {
       console.error(err);
       setError(t("Failed to save trade"));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
