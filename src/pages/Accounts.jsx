@@ -133,6 +133,7 @@ export default function Accounts() {
                 }
               >
                 <option value="real">{t("Real")}</option>
+                <option value="evaluacion">{t("Evaluación")}</option>
                 <option value="fondeo">{t("Fondeo")}</option>
                 <option value="demo">{t("Demo")}</option>
               </select>
@@ -280,7 +281,7 @@ export default function Accounts() {
 
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-zinc-400">
                   <div>{t("Provider")}: <span className="text-zinc-200">{a.provider || "-"}</span></div>
-                  <div>{t("Type")}: <span className="text-zinc-200 capitalize">{t({ real: "Real", fondeo: "Fondeo", demo: "Demo" }[a.accountType] || a.accountType)}</span></div>
+                  <div>{t("Type")}: <span className="text-zinc-200 capitalize">{t({ real: "Real", evaluacion: "Evaluación", fondeo: "Fondeo", demo: "Demo" }[a.accountType] || a.accountType)}</span></div>
                   <div>{t("Number")}: <span className="text-zinc-200">{a.accountNumber || "-"}</span></div>
                   <div>{t("Currency")}: <span className="text-zinc-200">{a.currency}</span></div>
                   <div>{t("Balance")}: <span className="text-zinc-200">{a.initialBalance?.toLocaleString(getLocale())}</span></div>
