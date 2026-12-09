@@ -3,7 +3,6 @@ import { useAccount } from "../context/AccountContext";
 import {
   createAccount,
   updateAccount,
-  archiveAccount,
   deleteAccounts,
 } from "../services/accounts";
 import ConfirmModal from "../components/ui/ConfirmModal";
@@ -33,7 +32,7 @@ const EMPTY = {
  * - Switch the "Active" account context for the entire app.
  */
 export default function Accounts() {
-  const { accounts, setAccounts, activeAccount, changeAccount, refreshAccounts } = useAccount();
+  const { accounts, setAccounts, activeAccount, changeAccount, setAccountStatus, refreshAccounts } = useAccount();
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -48,6 +47,7 @@ export default function Accounts() {
       accounts.filter((a) => {
         if (filter === "all") return a.status !== "archived"; // Show active/inactive by default
         if (filter === "active") return a.status === "active";
+        if (filter === "inactive") return a.status === "inactive";
         if (filter === "archived") return a.status === "archived";
         return true;
       }),
@@ -98,11 +98,8 @@ export default function Accounts() {
           prev.map((a) => (a._id === updated._id ? updated : a)),
         );
       } else {
-        const created = await createAccount(form);
-        setAccounts((prev) => [...prev, created]);
-        if (created.status !== "active") {
-          await changeAccount(created._id); // hacerla activa
-        }
+        await createAccount(form);
+        await refreshAccounts(); // las nuevas arrancan activas; si no había ninguna en uso, queda en uso
       }
       reset();
     } catch (err) {
@@ -139,15 +136,12 @@ export default function Accounts() {
     }
   };
 
-  const archive = async (id) => {
-    if (!confirm(t("¿Archivar esta cuenta?"))) return;
+  const changeStatus = async (acc, status) => {
+    if (status === "archived" && !confirm(t("¿Archivar esta cuenta?"))) return;
     try {
-      const updated = await archiveAccount(id);
-      setAccounts((prev) =>
-        prev.map((a) => (a._id === updated._id ? updated : a)),
-      );
-    } catch {
-      alert(t("Error archivando cuenta"));
+      await setAccountStatus(acc._id, status);
+    } catch (err) {
+      alert(t(err.message || "Error cambiando el estado de la cuenta"));
     }
   };
 
@@ -278,7 +272,7 @@ export default function Accounts() {
 
       {/* Filter Tabs */}
       <div className="flex gap-2 mb-4">
-        {["all", "active", "archived"].map((f) => (
+        {["all", "active", "inactive", "archived"].map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
@@ -287,7 +281,7 @@ export default function Accounts() {
               : "text-zinc-500 hover:text-zinc-300"
               }`}
           >
-            {t({ all: "Todas", active: "Activas", archived: "Archivadas" }[f])}
+            {t({ all: "Todas", active: "Activas", inactive: "Inactivas", archived: "Archivadas" }[f])}
           </button>
         ))}
       </div>
@@ -335,17 +329,49 @@ export default function Accounts() {
                       aria-label={t("Seleccionar {name}", { name: a.name })}
                     />
                     {a.name}
+                    <StatusBadge status={a.status} />
                     {activeAccount?._id === a._id && (
-                      <span className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-20 fw-medium text-xs">{t("Activa")}</span>
+                      <span className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 fw-medium text-xs">{t("En uso")}</span>
                     )}
                   </div>
-                  <div className="d-flex gap-2">
-                    {activeAccount?._id !== a._id && (
+                  <div className="d-flex flex-wrap justify-content-end gap-2">
+                    {a.status === "active" && activeAccount?._id !== a._id && (
                       <button
                         onClick={() => changeAccount(a._id)}
                         className="btn btn-sm btn-outline-light border-zinc-800 py-1 px-2 text-xs"
                       >
+                        {t("Usar")}
+                      </button>
+                    )}
+                    {a.status === "active" && (
+                      <button
+                        onClick={() => changeStatus(a, "inactive")}
+                        className="btn btn-sm btn-outline-light border-zinc-800 py-1 px-2 text-xs"
+                      >
+                        {t("Desactivar")}
+                      </button>
+                    )}
+                    {a.status === "inactive" && (
+                      <button
+                        onClick={() => changeStatus(a, "active")}
+                        className="btn btn-sm btn-outline-light border-zinc-800 py-1 px-2 text-xs"
+                      >
                         {t("Activar")}
+                      </button>
+                    )}
+                    {a.status === "archived" ? (
+                      <button
+                        onClick={() => changeStatus(a, "inactive")}
+                        className="btn btn-sm btn-outline-light border-zinc-800 py-1 px-2 text-xs"
+                      >
+                        {t("Desarchivar")}
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => changeStatus(a, "archived")}
+                        className="btn btn-sm btn-outline-danger border-danger border-opacity-20 py-1 px-2 text-xs"
+                      >
+                        {t("Archivar")}
                       </button>
                     )}
                     <button
@@ -354,14 +380,6 @@ export default function Accounts() {
                     >
                       {t("Editar")}
                     </button>
-                    {a.status === "active" && (
-                      <button
-                        onClick={() => archive(a._id)}
-                        className="btn btn-sm btn-outline-danger border-danger border-opacity-20 py-1 px-2 text-xs"
-                      >
-                        {t("Archivar")}
-                      </button>
-                    )}
                     <button
                       onClick={() => setToDelete([a])}
                       disabled={deleting}
@@ -410,5 +428,18 @@ function Field({ label, children }) {
       <label className="form-label small text-secondary fw-semibold mb-1">{t(label)}</label>
       {children}
     </div>
+  );
+}
+
+function StatusBadge({ status }) {
+  const { t } = useLanguage();
+  const map = {
+    active: ["Activa", "bg-success text-success border-success"],
+    inactive: ["Inactiva", "bg-secondary text-secondary border-secondary"],
+    archived: ["Archivada", "bg-secondary text-secondary border-secondary"],
+  };
+  const [label, cls] = map[status] || map.inactive;
+  return (
+    <span className={`badge bg-opacity-10 border border-opacity-25 fw-medium text-xs ${cls}`}>{t(label)}</span>
   );
 }

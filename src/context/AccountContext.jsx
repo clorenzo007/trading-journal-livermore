@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { getAccounts, activateAccount as activateAccountApi } from "../services/accounts";
+import {
+  getAccounts,
+  activateAccount as activateAccountApi,
+  deactivateAccount as deactivateAccountApi,
+  archiveAccount as archiveAccountApi,
+} from "../services/accounts";
 import { useAuth } from "./AuthContext";
 
 const AccountContext = createContext();
@@ -22,29 +27,21 @@ export const AccountProvider = ({ children }) => {
 
   /**
    * Refreshes the list of accounts from the backend.
-   * Synchronizes the `activeAccount` state with:
-   * 1. The account marked as 'active' in the DB.
-   * 2. Or the account ID saved in localStorage (if valid).
-   * 3. Or falls back to null.
+   *
+   * Un usuario puede tener varias cuentas con estado "active" a la vez
+   * (demo, real, fondeada, backtesting...). `activeAccount` es la cuenta EN USO
+   * (la del selector): la guardada en localStorage si sigue activa; si no, la
+   * primera cuenta activa.
    */
   const refreshAccounts = async () => {
     const res = await getAccounts();
     const list = normalizeList(res);
-    console.log("AccountContext: Fetched accounts:", list); // DEBUG LOG
 
     setAccounts(list);
 
     const savedId = localStorage.getItem("activeAccountId");
-    
-    // Priority:
-    // 1. Database 'active' status (True Synchronization)
-    // 2. LocalStorage selection (Client preference)
-    const activeFromDb = list.find((a) => a?.status === "active") || null;
-    const savedMatch = savedId
-      ? list.find((a) => a?._id === savedId) || null
-      : null;
-
-    const chosen = activeFromDb || savedMatch || null;
+    const active = list.filter((a) => a?.status === "active");
+    const chosen = active.find((a) => a._id === savedId) || active[0] || null;
 
     setActiveAccount(chosen);
 
@@ -71,21 +68,26 @@ export const AccountProvider = ({ children }) => {
       .finally(() => setLoading(false));
   }, [token, authLoading]);
 
+  // Elegir la cuenta EN USO. Si no estaba activa, la activa (sin tocar las demás).
   const changeAccount = async (id) => {
+    const acc = accounts.find((a) => a._id === id);
+    if (!acc) return;
     try {
-      // 1. Activar en backend (Atómico)
-      const updated = await activateAccountApi(id);
-      
-      // 2. Actualizar estado local
-      setActiveAccount(updated);
-      localStorage.setItem("activeAccountId", updated._id);
-
-      // 3. Refrescar lista completa para actualizar los statuses de los demás
+      if (acc.status !== "active") await activateAccountApi(id);
+      localStorage.setItem("activeAccountId", id);
       await refreshAccounts();
     } catch (err) {
       console.error("CHANGE ACCOUNT ERROR:", err);
-      alert("Error al activar la cuenta");
+      alert("Error al cambiar de cuenta");
     }
+  };
+
+  // Cambiar el estado de una cuenta sin tocar las demás.
+  const setAccountStatus = async (id, status) => {
+    const fn = { active: activateAccountApi, inactive: deactivateAccountApi, archived: archiveAccountApi }[status];
+    if (!fn) return;
+    await fn(id);
+    await refreshAccounts();
   };
 
   return (
@@ -95,6 +97,7 @@ export const AccountProvider = ({ children }) => {
         setAccounts,
         activeAccount,
         changeAccount,
+        setAccountStatus,
         refreshAccounts,
         loading,
       }}
