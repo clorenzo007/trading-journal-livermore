@@ -54,3 +54,12 @@ export function deleteAccounts(ids) {
     body: JSON.stringify({ ids }),
   });
 }
+
+// =========================
+// DEACTIVATE / UNARCHIVE ACCOUNT (pasa a "inactiva")
+// =========================
+export function deactivateAccount(id) {
+  return api(`/accounts/${id}/deactivate`, {
+    method: "PUT",
+  });
+}
