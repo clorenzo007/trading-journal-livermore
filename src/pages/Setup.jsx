@@ -18,6 +18,7 @@ import {
   updateUserRole,
   updateUserPassword,
   deleteUser,
+  deleteUsersWithoutAccounts,
 } from "../api/admin";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -47,6 +48,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Settings2,
+  Wallet,
+  AlertTriangle,
 } from "lucide-react";
 
 // =============================================================================
@@ -489,6 +492,9 @@ function UserManager({ notify, currentUserId }) {
     active: users.filter((u) => u.active).length,
   };
 
+  // Usuarios sin ninguna cuenta de trading (nunca incluye al admin actual).
+  const orphans = users.filter((u) => (u.accounts || []).length === 0 && u._id !== currentUserId);
+
   const filtered = users.filter((u) => (u.email || "").toLowerCase().includes(query.toLowerCase()));
 
   return (
@@ -499,7 +505,31 @@ function UserManager({ notify, currentUserId }) {
           <StatChip label={t("Total")} value={stats.total} />
           <StatChip label={t("Admins")} value={stats.admins} tone="indigo" />
           <StatChip label={t("Active users")} value={stats.active} tone="emerald" />
+          {orphans.length > 0 && <StatChip label={t("No account")} value={orphans.length} tone="amber" />}
         </div>
+        <div className="flex flex-col sm:flex-row gap-2">
+        {orphans.length > 0 && (
+          <button
+            onClick={() =>
+              setConfirm({
+                title: t("Delete users without accounts?"),
+                message: t("{count} users will be deleted forever: {emails}. This cannot be undone.", {
+                  count: orphans.length,
+                  emails: orphans.map((u) => u.email).join(", "),
+                }),
+                action: () =>
+                  run(async () => {
+                    const res = await deleteUsersWithoutAccounts();
+                    notify(t("{count} users deleted", { count: res.deleted }));
+                  }),
+              })
+            }
+            className="inline-flex items-center justify-center gap-2 bg-rose-600/10 hover:bg-rose-600/20 border-[1px] border-rose-500/30 text-rose-300 px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors"
+          >
+            <Trash2 size={16} />
+            {t("Delete users without accounts")} ({orphans.length})
+          </button>
+        )}
         <button
           onClick={() => setShowCreate(true)}
           className="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-lg shadow-indigo-500/20"
@@ -507,6 +537,7 @@ function UserManager({ notify, currentUserId }) {
           <UserPlus size={16} />
           {t("Create user")}
         </button>
+        </div>
       </div>
 
       {users.length > 5 && (
@@ -570,6 +601,7 @@ function UserManager({ notify, currentUserId }) {
                         </span>
                       )}
                     </div>
+                    <UserAccounts accounts={u.accounts || []} />
                   </div>
                 </div>
 
@@ -654,6 +686,53 @@ function UserManager({ notify, currentUserId }) {
         title={confirm?.title}
         message={confirm?.message}
       />
+    </div>
+  );
+}
+
+// =============================================================================
+// USER ACCOUNTS (cuentas de trading de cada usuario con su estado)
+// =============================================================================
+const ACCOUNT_STATUS = {
+  active: { label: "Active account", cls: "text-emerald-300 bg-emerald-500/10 border-emerald-500/20", dot: "bg-emerald-500" },
+  inactive: { label: "Inactive account", cls: "text-zinc-300 bg-zinc-800 border-zinc-700", dot: "bg-zinc-500" },
+  archived: { label: "Archived account", cls: "text-zinc-500 bg-zinc-900 border-zinc-800", dot: "bg-zinc-700" },
+};
+const STATUS_ORDER = { active: 0, inactive: 1, archived: 2 };
+
+function UserAccounts({ accounts }) {
+  const { t } = useLanguage();
+
+  if (accounts.length === 0) {
+    return (
+      <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold text-amber-300 bg-amber-500/10 border-[1px] border-amber-500/30">
+        <AlertTriangle size={12} />
+        {t("No account")}
+      </div>
+    );
+  }
+
+  const sorted = [...accounts].sort((a, b) => (STATUS_ORDER[a.status] ?? 3) - (STATUS_ORDER[b.status] ?? 3));
+
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {sorted.map((a) => {
+        const st = ACCOUNT_STATUS[a.status] || ACCOUNT_STATUS.inactive;
+        return (
+          <span
+            key={a._id}
+            title={[a.provider, a.accountType].filter(Boolean).join(" · ")}
+            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-medium border-[1px] ${st.cls}`}
+          >
+            <Wallet size={11} className="shrink-0" />
+            <span className={`truncate max-w-[180px] ${a.status === "archived" ? "line-through" : ""}`}>{a.name}</span>
+            <span className="flex items-center gap-1 opacity-80">
+              <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
+              {t(st.label)}
+            </span>
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -950,6 +1029,7 @@ function StatChip({ label, value, tone = "zinc" }) {
     zinc: "bg-zinc-800/60 text-zinc-300 border-zinc-700/60",
     indigo: "bg-indigo-500/10 text-indigo-300 border-indigo-500/20",
     emerald: "bg-emerald-500/10 text-emerald-300 border-emerald-500/20",
+    amber: "bg-amber-500/10 text-amber-300 border-amber-500/30",
   };
   return (
     <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border-[1px] text-xs ${tones[tone]}`}>

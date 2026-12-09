@@ -7,6 +7,14 @@
  */
 export const translations = {
   es: {
+    "No account": "Sin cuenta",
+    "Active account": "Activa",
+    "Inactive account": "Inactiva",
+    "Archived account": "Archivada",
+    "Delete users without accounts": "Eliminar usuarios sin cuenta",
+    "Delete users without accounts?": "¿Eliminar usuarios sin cuenta?",
+    "{count} users will be deleted forever: {emails}. This cannot be undone.": "Se van a eliminar para siempre {count} usuarios: {emails}. No se puede deshacer.",
+    "{count} users deleted": "{count} usuarios eliminados",
     "404 NOT FOUND": "404 NO ENCONTRADO",
     "API error": "Error de la API",
     "Accounts": "Cuentas",
