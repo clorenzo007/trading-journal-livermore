@@ -116,6 +116,12 @@ export function deleteUser(id) {
   });
 }
 
+export function deleteUsersWithoutAccounts() {
+  return api("/admin/users/without-accounts", {
+    method: "DELETE",
+  });
+}
+
 export function createUser({ email, password, role }) {
   return api("/admin/users", {
     method: "POST",
