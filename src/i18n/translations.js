@@ -7,6 +7,7 @@
  */
 export const translations = {
   es: {
+    "{email} will be deleted forever, with all their accounts, trades and lists. This cannot be undone.": "Se va a eliminar para siempre {email}, con todas sus cuentas, trades y listas. No se puede deshacer.",
     "No account": "Sin cuenta",
     "Active account": "Activa",
     "Inactive account": "Inactiva",
@@ -395,6 +396,16 @@ export const translations = {
     "There is already a no-trade day for this date": "Ya hay un día sin trade cargado en esa fecha",
   },
   en: {
+    "Seleccionar todas": "Select all",
+    "Seleccionar {name}": "Select {name}",
+    "Eliminando...": "Deleting...",
+    "Eliminar seleccionadas ({count})": "Delete selected ({count})",
+    "Limpiar selección": "Clear selection",
+    "¿Eliminar cuenta?": "Delete account?",
+    "¿Eliminar {count} cuentas?": "Delete {count} accounts?",
+    "Se borran para siempre {names}, con todos sus trades, imágenes y días sin trade. No se puede deshacer.": "{names} will be deleted forever, with all their trades, images and no-trade days. This cannot be undone.",
+    "Se eliminaron {count} cuenta(s) y {trades} trade(s).": "Deleted {count} account(s) and {trades} trade(s).",
+    "Error eliminando cuentas": "Error deleting accounts",
     // Export dialog, delete trade
     "Fecha de entrada": "Entry date",
     "Estrategia": "Strategy",

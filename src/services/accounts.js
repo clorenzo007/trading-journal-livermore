@@ -44,3 +44,13 @@ export function archiveAccount(id) {
     method: "PATCH",
   });
 }
+
+// =========================
+// DELETE ACCOUNTS (una o varias; borra también sus trades)
+// =========================
+export function deleteAccounts(ids) {
+  return api("/accounts/delete", {
+    method: "POST",
+    body: JSON.stringify({ ids }),
+  });
+}
