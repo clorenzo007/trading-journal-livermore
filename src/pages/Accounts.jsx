@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAccount } from "../context/AccountContext";
 import {
   createAccount,
   updateAccount,
   archiveAccount,
+  deleteAccounts,
 } from "../services/accounts";
+import ConfirmModal from "../components/ui/ConfirmModal";
 import { formatNYSEDate } from "../utils/formatDate";
 import { useLanguage, getLocale } from "../context/LanguageContext";
 
@@ -31,12 +33,42 @@ const EMPTY = {
  * - Switch the "Active" account context for the entire app.
  */
 export default function Accounts() {
-  const { accounts, setAccounts, activeAccount, changeAccount } = useAccount();
+  const { accounts, setAccounts, activeAccount, changeAccount, refreshAccounts } = useAccount();
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState("all"); // all, active, archived
   const { t } = useLanguage();
+  const [selected, setSelected] = useState(() => new Set());
+  const [toDelete, setToDelete] = useState(null); // array de cuentas a borrar
+  const [deleting, setDeleting] = useState(false);
+
+  const visible = useMemo(
+    () =>
+      accounts.filter((a) => {
+        if (filter === "all") return a.status !== "archived"; // Show active/inactive by default
+        if (filter === "active") return a.status === "active";
+        if (filter === "archived") return a.status === "archived";
+        return true;
+      }),
+    [accounts, filter],
+  );
+
+  const toggleSelected = (id) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const allVisibleSelected = visible.length > 0 && visible.every((a) => selected.has(a._id));
+  const toggleAllVisible = () =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      visible.forEach((a) => (allVisibleSelected ? next.delete(a._id) : next.add(a._id)));
+      return next;
+    });
 
   const startEdit = (acc) => {
     setEditingId(acc._id);
@@ -77,6 +109,33 @@ export default function Accounts() {
       alert(t(err.message || "Error guardando cuenta"));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    const ids = toDelete.map((a) => a._id);
+    setToDelete(null);
+    setDeleting(true);
+    try {
+      const res = await deleteAccounts(ids);
+      setSelected((prev) => {
+        const next = new Set(prev);
+        ids.forEach((id) => next.delete(id));
+        return next;
+      });
+      if (ids.includes(editingId)) reset();
+      await refreshAccounts();
+      alert(
+        t("Se eliminaron {count} cuenta(s) y {trades} trade(s).", {
+          count: res.deleted,
+          trades: res.trades,
+        }),
+      );
+    } catch (err) {
+      alert(t(err.message || "Error eliminando cuentas"));
+      await refreshAccounts().catch(() => {});
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -233,14 +292,35 @@ export default function Accounts() {
         ))}
       </div>
 
+      {/* Selección y borrado */}
+      {visible.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 mb-3 text-sm">
+          <label className="flex items-center gap-2 text-zinc-400 cursor-pointer select-none m-0">
+            <input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible} />
+            {t("Seleccionar todas")}
+          </label>
+          {selected.size > 0 && (
+            <>
+              <button
+                onClick={() => setToDelete(accounts.filter((a) => selected.has(a._id)))}
+                disabled={deleting}
+                className="btn btn-sm btn-danger py-1 px-3 text-xs"
+              >
+                {deleting ? t("Eliminando...") : t("Eliminar seleccionadas ({count})", { count: selected.size })}
+              </button>
+              <button
+                onClick={() => setSelected(new Set())}
+                className="btn btn-sm btn-outline-light border-zinc-800 py-1 px-2 text-xs"
+              >
+                {t("Limpiar selección")}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       <div className="row g-3">
-        {accounts
-          .filter((a) => {
-            if (filter === "all") return a.status !== "archived"; // Show active/inactive by default
-            if (filter === "active") return a.status === "active";
-            if (filter === "archived") return a.status === "archived";
-            return true;
-          })
+        {visible
           .map((a) => (
             <div key={a._id} className="col-12 col-lg-6">
               <div
@@ -248,6 +328,12 @@ export default function Accounts() {
               >
                 <div className="d-flex align-items-center justify-content-between mb-3">
                   <div className="fw-bold d-flex align-items-center gap-2 text-lg">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(a._id)}
+                      onChange={() => toggleSelected(a._id)}
+                      aria-label={t("Seleccionar {name}", { name: a.name })}
+                    />
                     {a.name}
                     {activeAccount?._id === a._id && (
                       <span className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-20 fw-medium text-xs">{t("Activa")}</span>
@@ -276,6 +362,13 @@ export default function Accounts() {
                         {t("Archivar")}
                       </button>
                     )}
+                    <button
+                      onClick={() => setToDelete([a])}
+                      disabled={deleting}
+                      className="btn btn-sm btn-danger py-1 px-2 text-xs"
+                    >
+                      {t("Eliminar")}
+                    </button>
                   </div>
                 </div>
 
@@ -292,6 +385,20 @@ export default function Accounts() {
             </div>
           ))}
       </div>
+
+      <ConfirmModal
+        open={Boolean(toDelete)}
+        onClose={() => setToDelete(null)}
+        onConfirm={confirmDelete}
+        title={toDelete?.length > 1 ? t("¿Eliminar {count} cuentas?", { count: toDelete.length }) : t("¿Eliminar cuenta?")}
+        message={
+          toDelete
+            ? t("Se borran para siempre {names}, con todos sus trades, imágenes y días sin trade. No se puede deshacer.", {
+                names: toDelete.map((a) => a.name).join(", "),
+              })
+            : ""
+        }
+      />
     </div>
   );
 }

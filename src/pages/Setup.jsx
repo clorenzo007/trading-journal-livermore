@@ -640,7 +640,7 @@ function UserManager({ notify, currentUserId }) {
                     onClick={() =>
                       setConfirm({
                         title: t("Delete user?"),
-                        message: t("{email} will be deleted forever. This cannot be undone.", { email: u.email }),
+                        message: t("{email} will be deleted forever, with all their accounts, trades and lists. This cannot be undone.", { email: u.email }),
                         action: () => run(() => deleteUser(u._id), t("User deleted")),
                       })
                     }
