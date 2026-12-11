@@ -148,7 +148,15 @@ export default function EmotionalAnalysis() {
     let alive = true;
     setLoading(true);
     getTrades()
-      .then((data) => alive && setTrades(Array.isArray(data) ? data : []))
+      .then((data) => {
+        if (!alive) return;
+        const list = Array.isArray(data) ? data : [];
+        setTrades(list);
+        // Backtests usually hold old dates: show everything when the last 90 days are too few.
+        const from = Date.now() - 90 * 86400000;
+        const recent = list.filter((tr) => tr.entry_date && new Date(tr.entry_date).getTime() >= from).length;
+        if (recent < 3 && list.length >= 3) setPeriod("all");
+      })
       .catch(() => alive && setTrades([]))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
