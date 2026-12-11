@@ -1,70 +1,57 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Download } from "lucide-react";
 import { getTrades } from "../api/trades";
 import { useAccount } from "../context/AccountContext";
+import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 
-import LocalTimeCard from "../components/dashboard/LocalTimeCard";
-import MarketTimesCard from "../components/dashboard/MarketTimesCard";
-import EconomicCalendarCard from "../components/dashboard/EconomicCalendarCard";
-
-import WinLossBar from "../components/dashboard/WinLossBar";
-import WinLossPie from "../components/dashboard/WinLossPie";
-import EquityCurve from "../components/dashboard/EquityCurve";
 import ModelInsights from "../components/dashboard/ModelInsights";
-import SessionFilter from "../components/dashboard/SessionFilter";
-import TradesTable from "../components/dashboard/TradesTable";
-import Calendar from "../components/dashboard/Calendar";
 import Heatmap from "../components/dashboard/Heatmap";
 import DayDrawer from "../components/dashboard/DayDrawer";
+import EconomicCalendarFullscreen from "../components/dashboard/EconomicCalendarFullscreen";
+import ExportTradesModal from "../components/export/ExportTradesModal";
+import {
+  StatCards, DisciplineCard, PnlCalendar, SessionCard, MarketTodayCard, RecentTrades, LineChart,
+} from "../components/dashboard/app/Widgets";
+import { nyStatusText } from "../components/dashboard/app/helpers";
 
 import { withSession } from "../utils/sessions";
-import LivermorePanel from "../components/wizard/LivermorePanel";
-import ExportTradesModal from "../components/export/ExportTradesModal";
-import { useLanguage } from "../context/LanguageContext";
-import { statsR, hasExecutionReview, rMultiple } from "../utils/model";
+import {
+  summaryStats, cumulativeSeries, disciplineStats, sessionStats, dailyTotals, dayKey,
+} from "../utils/dashboardStats";
+
+const SESSIONS = ["All", "Asia", "London", "NY", "Europe", "Other"];
 
 /**
- * Main Dashboard Page.
- * The central hub of the application, displaying high-level metrics, charts, and recent activity.
- * 
- * Features:
- * - Loads trades for the active account.
- * - Aggregates data for charts (Equity, Win/Loss, Heatmap).
- * - Provides global filtering by Session.
- * - Allows drilling down into specific days via the Calendar/Heatmap.
- * - Exports data to Excel.
+ * Main Dashboard Page ("C · App" design).
+ * Stat cards, cumulative P/L, discipline, P/L calendar, results by session,
+ * market hours and the latest trades. Filters everything by session.
  */
 export default function Dashboard() {
   const navigate = useNavigate();
   const { t, locale } = useLanguage();
+  const { user } = useAuth();
   const { activeAccount, loading: accountLoading } = useAccount();
 
   const [trades, setTrades] = useState([]);
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState("All");
   const [exportOpen, setExportOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState(null);
-  // Month shown by the calendar and the heatmap (kept in sync)
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const d = new Date();
     return { year: d.getFullYear(), month: d.getMonth() };
   });
-  const calYear = calendarMonth.year;
-  const calMonth = calendarMonth.month;
-  const setCalMonth = (year, month) => setCalendarMonth({ year, month });
 
-  // ==========================
-  // LOAD TRADES
-  // ==========================
   async function load() {
     if (!activeAccount?._id) return;
-    
     setLoading(true);
     setTrades([]);
     setSelectedDay(null);
-
     try {
-      const data = await getTrades(); 
+      const data = await getTrades();
       setTrades(withSession(Array.isArray(data) ? data : []));
     } catch (e) {
       console.error("Error loading trades", e);
@@ -76,256 +63,142 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (accountLoading) return;
-
     if (!activeAccount?._id) {
       setTrades([]);
       setSelectedDay(null);
       setLoading(false);
       return;
     }
-
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeAccount?._id, accountLoading]);
 
-  // ==========================
-  // FILTERS
-  // ==========================
-  const filtered = useMemo(() => {
-    if (session === "All") return trades;
-    return trades.filter((t) => t._session === session);
-  }, [trades, session]);
+  const filtered = useMemo(
+    () => (session === "All" ? trades : trades.filter((tr) => tr._session === session)),
+    [trades, session],
+  );
+  const dayTrades = useMemo(
+    () => (selectedDay ? filtered.filter((tr) => tr.entry_date && dayKey(tr.entry_date) === selectedDay) : []),
+    [filtered, selectedDay],
+  );
 
-  const dayFiltered = useMemo(() => {
-    if (!selectedDay) return filtered;
+  const s = useMemo(() => summaryStats(filtered, activeAccount?.initialBalance), [filtered, activeAccount?.initialBalance]);
+  const series = useMemo(() => cumulativeSeries(filtered), [filtered]);
+  const discipline = useMemo(() => disciplineStats(filtered), [filtered]);
+  const bySession = useMemo(() => sessionStats(trades), [trades]);
+  const totals = useMemo(() => dailyTotals(filtered), [filtered]);
+  const recent = useMemo(
+    () => [...filtered].sort((a, b) => new Date(b.entry_date || 0) - new Date(a.entry_date || 0)).slice(0, 8),
+    [filtered],
+  );
 
-    return filtered.filter((t) => {
-      if (!t.entry_date) return false;
-      const d = new Date(t.entry_date).toISOString().slice(0, 10);
-      return d === selectedDay;
-    });
-  }, [filtered, selectedDay]);
-
-  // ==========================
-  // SUMMARY (top strip)
-  // ==========================
-  const summary = useMemo(() => {
-    const closed = filtered.filter(
-      (tr) => tr.profit_loss !== null && tr.profit_loss !== undefined && !isNaN(Number(tr.profit_loss)),
-    );
-    const pl = closed.reduce((acc, tr) => acc + Number(tr.profit_loss), 0);
-    const wins = closed.filter((tr) => Number(tr.profit_loss) > 0).length;
-    const r = statsR(filtered);
-    const balance = Number(activeAccount?.initialBalance) || 0;
-    return {
-      pl,
-      ret: balance > 0 ? (pl / balance) * 100 : null,
-      winRate: closed.length ? wins / closed.length : null,
-      expectancy: r.expectancy,
-      totalR: r.totalR,
-      n: filtered.length,
-      pending: filtered.filter((tr) => rMultiple(tr) !== null && !hasExecutionReview(tr)).length,
-    };
-  }, [filtered, activeAccount?.initialBalance]);
-
-  // ==========================
-  // STATES
-  // ==========================
   if (accountLoading || loading) {
-    return <div className="p-6 text-zinc-400">{t("Loading dashboard…")}</div>;
+    return <div className="app-muted" style={{ padding: 24 }}>{t("Loading dashboard…")}</div>;
   }
 
-  // 🔥 Estado vacío: no hay cuenta activa real (en DB)
   if (!activeAccount?._id) {
     return (
-      <div className="p-6 max-w-2xl mx-auto">
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-          <h2 className="text-xl font-bold text-white mb-2">
-            {t("No hay una cuenta activa")}
-          </h2>
-          <p className="text-sm text-zinc-400 mb-4">
-            {t("Activá una cuenta desde")} <b>{t("Cuentas")}</b> {t("para poder ver el dashboard y cargar trades.")}
-          </p>
-          <a
-            href="/accounts"
-            className="inline-block px-4 py-2 rounded bg-indigo-600 hover:bg-indigo-500"
-          >
-            {t("Ir a Cuentas")}
-          </a>
-        </div>
+      <div className="app-card" style={{ maxWidth: 640 }}>
+        <h2 className="app-card-title" style={{ fontSize: 20 }}>{t("No hay una cuenta activa")}</h2>
+        <p className="app-muted" style={{ margin: "8px 0 16px" }}>
+          {t("Activá una cuenta desde")} <b>{t("Cuentas")}</b> {t("para poder ver el dashboard y cargar trades.")}
+        </p>
+        <a href="/accounts" className="app-btn app-btn-primary">{t("Ir a Cuentas")}</a>
       </div>
     );
   }
 
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? t("Buen día") : hour < 20 ? t("Buenas tardes") : t("Buenas noches");
+  const name = user?.name || user?.username || (user?.email ? user.email.split("@")[0] : "");
+  const todayRaw = new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+  const today = todayRaw.charAt(0).toUpperCase() + todayRaw.slice(1);
 
-  const money = (v) =>
-    `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const tone = (v) => (v > 0 ? "text-emerald-400" : v < 0 ? "text-red-400" : "text-white");
-  const accountTypeLabel = { real: t("Real"), evaluacion: t("Evaluación"), demo: t("Demo"), fondeo: t("Fondeo") }[activeAccount?.accountType] || "";
-
-  // ==========================
-  // RENDER
-  // ==========================
   return (
-    <div className="space-y-6">
-      {/* ======================= HEADER BAND ======================= */}
-      <div className="ficha-band px-4 px-md-5 py-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div className="text-3xl font-extrabold tracking-tight">MIKI TRADING</div>
-        <div className="d-flex flex-wrap align-items-center gap-3">
-          <div className="text-end">
-            <div className="text-lg font-bold uppercase tracking-wide">{t("Dashboard de trading")}</div>
-            <div className="text-sm opacity-75">
-              {activeAccount.name}
-              {accountTypeLabel && ` · ${accountTypeLabel}`}
-            </div>
+    <div className="app-page" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      {/* HEADER */}
+      <div className="app-head">
+        <div>
+          <h1>{greet}{name ? `, ${name}` : ""}</h1>
+          <div className="sub" style={{ textTransform: "none" }}>
+            <span>{today}</span> · {nyStatusText(t)} · {activeAccount.name}
           </div>
-          <button onClick={() => navigate("/new-trade")} className="btn btn-light btn-sm fw-semibold">
-            {t("New Trade")}
-          </button>
-          <button onClick={() => setExportOpen(true)} className="btn btn-outline-light btn-sm">
-            {t("Exportar")}
-          </button>
         </div>
+        <div className="app-spacer" />
+        <div className="app-tabs" role="tablist" aria-label={t("Filtrar por sesión")}>
+          {SESSIONS.map((k) => (
+            <button key={k} type="button" role="tab" aria-selected={session === k} className={session === k ? "on" : ""} onClick={() => setSession(k)}>
+              {t(k)}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="app-btn app-hide-sm" onClick={() => setExportOpen(true)}>
+          <Download size={15} /> {t("Exportar")}
+        </button>
       </div>
 
-      {/* ======================= SUMMARY STRIP ======================= */}
-      <div className="ficha-panel px-4 py-3">
-        <div className="row g-3">
-          <div className="col-6 col-md">
-            <div className="ficha-label">{t("Resultado")}</div>
-            <div className={`text-3xl font-bold ${tone(summary.pl)}`}>{money(summary.pl)}</div>
-          </div>
-          <div className="col-6 col-md">
-            <div className="ficha-label">{t("Retorno")}</div>
-            <div className={`text-3xl font-bold ${tone(summary.ret)}`}>
-              {summary.ret === null ? "—" : `${summary.ret >= 0 ? "+" : ""}${summary.ret.toFixed(2)}%`}
-            </div>
-          </div>
-          <div className="col-6 col-md">
-            <div className="ficha-label">{t("Win rate")}</div>
-            <div className="text-3xl font-bold text-white">
-              {summary.winRate === null ? "—" : `${Math.round(summary.winRate * 100)}%`}
-            </div>
-          </div>
-          <div className="col-6 col-md">
-            <div className="ficha-label">{t("Expectativa")}</div>
-            <div className={`text-3xl font-bold ${tone(summary.expectancy)}`}>
-              {summary.expectancy === null
-                ? "—"
-                : `${summary.expectancy >= 0 ? "+" : ""}${summary.expectancy.toFixed(2)}R`}
-            </div>
-            <div className="text-xs text-zinc-500">
-              {t("R total")}: {summary.totalR >= 0 ? "+" : ""}{summary.totalR.toFixed(2)}R
-            </div>
-          </div>
-          <div className="col-6 col-md">
-            <div className="ficha-label">{t("Operaciones")}</div>
-            <div className="text-3xl font-bold text-white">{summary.n}</div>
-            {summary.pending > 0 && (
-              <div className="text-xs text-amber-400">{summary.pending} {t("sin revisar")}</div>
-            )}
-          </div>
-        </div>
-      </div>
+      {/* STAT CARDS */}
+      <StatCards s={s} series={series} />
 
-      <div className="row g-4">
-        {/* ======================= SIDEBAR: PROTOCOL ======================= */}
-        <div className="col-12 col-xl-3 order-2 order-xl-1">
-          <div className="sticky-top" style={{ top: "1rem" }}>
-            <div className="ficha-section-title">{t("Protocolo")}</div>
-            <LivermorePanel form={{}} isSidebar={true} />
+      {/* CUMULATIVE + DISCIPLINE */}
+      <div className="app-row">
+        <div className="app-card app-col-2" style={{ display: "flex", flexDirection: "column" }}>
+          <div className="app-card-head">
+            <h3 className="app-card-title">{t("Resultado acumulado")}</h3>
+            <div className="app-small">{t("sesión")}: <b style={{ color: "var(--app-accent)" }}>{t(session)}</b></div>
           </div>
-        </div>
-
-        {/* ======================= MAIN ======================= */}
-        <div className="col-12 col-xl-9 order-1 order-xl-2 space-y-8">
-          {/* MARKET */}
-          <section>
-            <div className="ficha-section-title">{t("Mercado hoy")}</div>
-            <div className="row g-4">
-              <div className="col-12 col-md-4 flex flex-col"><LocalTimeCard /></div>
-              <div className="col-12 col-md-4 flex flex-col"><MarketTimesCard /></div>
-              <div className="col-12 col-md-4 flex flex-col"><EconomicCalendarCard /></div>
-            </div>
-          </section>
-
-          {/* PERFORMANCE */}
-          <section>
-            <div className="ficha-section-title d-flex flex-wrap align-items-end justify-content-between gap-2">
-              <span>{t("Rendimiento")}</span>
-              <div className="text-sm normal-case font-normal tracking-normal">
-                <SessionFilter value={session} onChange={setSession} />
+          {series.length ? (
+            <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
+              <div style={{ width: "100%" }}>
+                <LineChart values={series.map((p) => p.value)} height={240}
+                  color={s.pl >= 0 ? "var(--app-win)" : "var(--app-loss)"} label={t("Resultado acumulado")} />
               </div>
             </div>
-            <div className="row g-4">
-              <div className="col-12 col-lg-6 flex flex-col"><WinLossBar trades={filtered} /></div>
-              <div className="col-12 col-lg-6 flex flex-col"><WinLossPie trades={filtered} /></div>
-              <div className="col-12"><EquityCurve trades={filtered} /></div>
-            </div>
-          </section>
+          ) : (
+            <p className="app-small">{t("Sin datos de capital")}</p>
+          )}
+        </div>
+        <DisciplineCard d={discipline} />
+      </div>
 
-          {/* MODEL & EXECUTION */}
-          <section>
-            <div className="ficha-section-title">{t("Modelo y ejecución")}</div>
-            <ModelInsights trades={filtered} />
-          </section>
-
-          {/* CALENDAR */}
-          <section>
-            <div className="ficha-section-title">{t("Calendario")}</div>
-            <Calendar trades={filtered} onSelectDay={setSelectedDay} year={calYear} month={calMonth} onMonthChange={setCalMonth} />
-          </section>
-
-          {/* ANNUAL HEATMAP */}
-          <section>
-            <div className="ficha-section-title">{t("Heatmap anual")}</div>
-            <Heatmap
-              trades={filtered}
-              onSelectDay={(key) => {
-                // open that day and move the calendar to its month
-                setSelectedDay(key);
-                setCalMonth(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1);
-              }}
-            />
-          </section>
-
-          {/* TRADES */}
-          <section>
-            <div className="ficha-section-title d-flex flex-wrap align-items-end justify-content-between gap-2">
-              <span>{t("Operaciones")}</span>
-              {selectedDay && (
-                <span className="text-sm normal-case font-normal tracking-normal text-zinc-400">
-                  {t("Showing trades for:")} <strong className="text-white">{selectedDay}</strong>{" "}
-                  <button
-                    onClick={() => setSelectedDay(null)}
-                    className="btn btn-sm btn-link text-indigo-400 text-decoration-none p-0 ms-2"
-                  >
-                    {t("Clear")}
-                  </button>
-                </span>
-              )}
-            </div>
-            <TradesTable trades={dayFiltered} onRefresh={load} />
-          </section>
+      {/* CALENDAR + SESSIONS / MARKET */}
+      <div className="app-row">
+        <PnlCalendar
+          totals={totals}
+          year={calendarMonth.year}
+          month={calendarMonth.month}
+          onMonthChange={(year, month) => setCalendarMonth({ year, month })}
+          onSelectDay={setSelectedDay}
+        />
+        <div className="app-col-1 app-stack">
+          <SessionCard rows={bySession} active={session} />
+          <MarketTodayCard onOpenCalendar={() => setCalendarOpen(true)} />
         </div>
       </div>
 
-      {/* DRAWER: DAY DETAIL */}
-      {selectedDay && (
-        <DayDrawer
-          day={selectedDay}
-          trades={dayFiltered}
-          onClose={() => setSelectedDay(null)}
-          onRefresh={load}
-        />
-      )}
+      {/* LATEST TRADES */}
+      <RecentTrades trades={recent} onOpen={(tr) => navigate(`/trades/${tr._id}`)} onSeeAll={() => navigate("/trades")} />
 
-      {/* EXPORT DIALOG: all trades of the account, filtered inside the dialog */}
-      <ExportTradesModal
-        open={exportOpen}
-        onClose={() => setExportOpen(false)}
-        trades={trades}
-        accountName={activeAccount?.name || ""}
-      />
+      {/* MORE ANALYSIS */}
+      <details className="app-card">
+        <summary className="app-card-title" style={{ cursor: "pointer" }}>{t("Más análisis: modelo, ejecución y heatmap anual")}</summary>
+        <div style={{ display: "flex", flexDirection: "column", gap: 20, marginTop: 16 }}>
+          <ModelInsights trades={filtered} />
+          <Heatmap
+            trades={filtered}
+            onSelectDay={(key) => {
+              setSelectedDay(key);
+              setCalendarMonth({ year: Number(key.slice(0, 4)), month: Number(key.slice(5, 7)) - 1 });
+            }}
+          />
+        </div>
+      </details>
+
+      {selectedDay && (
+        <DayDrawer day={selectedDay} trades={dayTrades} onClose={() => setSelectedDay(null)} onRefresh={load} />
+      )}
+      {calendarOpen && <EconomicCalendarFullscreen onClose={() => setCalendarOpen(false)} />}
+      <ExportTradesModal open={exportOpen} onClose={() => setExportOpen(false)} trades={trades} accountName={activeAccount?.name || ""} />
     </div>
   );
 }

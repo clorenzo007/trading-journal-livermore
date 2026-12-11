@@ -1,0 +1,240 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+
+/* ===========================================================================
+   App shell + dashboard design ("C · App").
+   Tokens: dark by default, light values when the light theme is on.
+   =========================================================================== */
+:root {
+  --app-bg: #0b0e13;
+  --app-side: #0f131a;
+  --app-card: #121722;
+  --app-card-2: #0f131a;
+  --app-line: #1a2030;
+  --app-line-2: #1f2635;
+  --app-text: #eef1f6;
+  --app-soft: #c5cbd8;
+  --app-muted: #8b93a7;
+  --app-accent: #5eead4;
+  --app-on-accent: #0b0e13;
+  --app-win: #2bd47d;
+  --app-loss: #ff5a6a;
+  --app-warn: #fbbf24;
+  --app-win-bg: rgba(43, 212, 125, 0.12);
+  --app-loss-bg: rgba(255, 90, 106, 0.12);
+  --app-win-bd: rgba(43, 212, 125, 0.35);
+  --app-loss-bd: rgba(255, 90, 106, 0.35);
+}
+
+html[data-theme="light"] {
+  --app-bg: #eef2f7;
+  --app-side: #ffffff;
+  --app-card: #ffffff;
+  --app-card-2: #f4f7fb;
+  --app-line: #e1e7ef;
+  --app-line-2: #cbd5e1;
+  --app-text: #0f172a;
+  --app-soft: #334155;
+  --app-muted: #5b6b80;
+  --app-accent: #0d9488;
+  --app-on-accent: #ffffff;
+  --app-win: #059669;
+  --app-loss: #e11d48;
+  --app-warn: #b45309;
+  --app-win-bg: rgba(5, 150, 105, 0.1);
+  --app-loss-bg: rgba(225, 29, 72, 0.08);
+  --app-win-bd: rgba(5, 150, 105, 0.35);
+  --app-loss-bd: rgba(225, 29, 72, 0.3);
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--app-bg);
+  color: var(--app-text);
+  font-family: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.app-shell .num { font-variant-numeric: tabular-nums; }
+.app-muted { color: var(--app-muted); }
+.app-win { color: var(--app-win); }
+.app-loss { color: var(--app-loss); }
+
+/* ---------- Sidebar (desktop) ---------- */
+.app-side {
+  flex: 0 0 236px;
+  width: 236px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--app-side);
+  border-right: 1px solid var(--app-line);
+  padding: 20px 14px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  z-index: 20;
+}
+.app-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; font-weight: 800; font-size: 16px; color: var(--app-text); text-decoration: none; }
+.app-brand img { width: 30px; height: 30px; border-radius: 9px; object-fit: contain; }
+.app-nav { display: flex; flex-direction: column; gap: 2px; }
+.app-nav a {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 10px;
+  font-weight: 600; font-size: 14px;
+  color: var(--app-muted); text-decoration: none;
+}
+.app-nav a:hover { color: var(--app-text); background: var(--app-card-2); }
+.app-nav a.active { color: var(--app-text); background: var(--app-line); }
+.app-nav a.active svg { color: var(--app-accent); }
+.app-side-foot { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+.app-account { background: var(--app-card); border: 1px solid var(--app-line); border-radius: 14px; padding: 12px; }
+.app-account label { font-size: 12px; color: var(--app-muted); display: block; margin-bottom: 4px; }
+.app-select {
+  width: 100%; background: var(--app-card-2); color: var(--app-text);
+  border: 1px solid var(--app-line); border-radius: 10px; padding: 8px 10px;
+  font: inherit; font-size: 13px; font-weight: 700;
+}
+.app-side-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- Buttons ---------- */
+.app-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--app-card); color: var(--app-soft);
+  border: 1px solid var(--app-line); border-radius: 12px;
+  padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 600;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.app-btn:hover { color: var(--app-text); border-color: var(--app-line-2); }
+.app-btn-primary { background: var(--app-accent); color: var(--app-on-accent); border-color: transparent; font-weight: 800; }
+.app-btn-primary:hover { color: var(--app-on-accent); filter: brightness(1.06); }
+.app-btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 10px; }
+
+/* ---------- Main ---------- */
+.app-main { flex: 1; min-width: 0; padding: 26px 32px 72px; display: flex; flex-direction: column; gap: 20px; }
+.app-page { min-width: 0; }
+
+.app-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.app-head h1 { font-size: 24px; font-weight: 800; margin: 0; color: var(--app-text); }
+.app-head .sub { color: var(--app-muted); margin-top: 2px; font-size: 14px; }
+.app-spacer { flex: 1; }
+
+.app-tabs {
+  display: flex; gap: 4px; background: var(--app-card); border: 1px solid var(--app-line);
+  border-radius: 12px; padding: 4px; overflow-x: auto; scrollbar-width: none;
+}
+.app-tabs::-webkit-scrollbar { display: none; }
+.app-tabs button {
+  border: 0; border-radius: 9px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700;
+  background: transparent; color: var(--app-muted); white-space: nowrap; cursor: pointer;
+}
+.app-tabs button.on { background: var(--app-line-2); color: var(--app-accent); }
+
+/* ---------- Cards & grids ---------- */
+.app-card { background: var(--app-card); border: 1px solid var(--app-line); border-radius: 18px; padding: 20px; min-width: 0; }
+.app-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+.app-card-title { font-weight: 800; font-size: 16px; margin: 0; color: var(--app-text); }
+.app-label { color: var(--app-muted); font-size: 13px; font-weight: 600; }
+.app-big { font-size: 28px; font-weight: 800; line-height: 1.15; margin-top: 8px; }
+.app-small { font-size: 12px; color: var(--app-muted); }
+
+.app-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.app-kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.app-row { display: flex; flex-wrap: wrap; gap: 16px; }
+.app-col-2 { flex: 2 1 520px; min-width: 0; }
+.app-col-1 { flex: 1 1 300px; min-width: 0; }
+.app-stack { display: flex; flex-direction: column; gap: 16px; }
+
+.app-bar { height: 8px; background: var(--app-line); border-radius: 4px; overflow: hidden; }
+.app-bar > div { height: 100%; border-radius: 4px; }
+
+/* ---------- P/L calendar ---------- */
+.app-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.app-cal .wd { font-size: 11px; color: var(--app-muted); font-weight: 700; text-align: center; padding-bottom: 4px; }
+.app-cell {
+  height: 64px; border-radius: 10px; padding: 7px 8px; box-sizing: border-box;
+  background: var(--app-card-2); border: 1px solid var(--app-line);
+  display: flex; flex-direction: column; justify-content: space-between;
+  text-align: left; font: inherit; color: var(--app-muted); min-width: 0;
+}
+.app-cell.empty { background: transparent; border-color: transparent; }
+.app-cell.has { cursor: pointer; }
+.app-cell.win { background: var(--app-win-bg); border-color: var(--app-win-bd); }
+.app-cell.loss { background: var(--app-loss-bg); border-color: var(--app-loss-bd); }
+.app-cell.today { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+.app-cell .d { font-size: 11px; }
+.app-cell .pl { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-cell .ct { font-size: 10px; color: var(--app-muted); }
+
+/* ---------- Tables / lists ---------- */
+.app-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.app-table th { color: var(--app-muted); font-size: 12px; font-weight: 600; text-align: left; padding: 8px; }
+.app-table td { padding: 12px 8px; border-top: 1px solid var(--app-line); color: var(--app-text); }
+.app-table tr.click { cursor: pointer; }
+.app-table tr.click:hover td { background: var(--app-card-2); }
+.app-table .r { text-align: right; }
+.app-chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+.app-chip.long { background: var(--app-win-bg); color: var(--app-win); }
+.app-chip.short { background: var(--app-loss-bg); color: var(--app-loss); }
+.app-chip.neutral { background: var(--app-line); color: var(--app-soft); }
+.app-trade-cards { display: none; flex-direction: column; gap: 8px; }
+.app-trade-card {
+  display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px;
+  background: var(--app-card-2); border: 1px solid var(--app-line); color: var(--app-text);
+  text-align: left; font: inherit; width: 100%;
+}
+
+/* ---------- Mobile top / bottom bars ---------- */
+.app-top, .app-bottom { display: none; }
+.app-sheet-back { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 1070; }
+.app-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1080; max-height: 85vh; overflow-y: auto;
+  background: var(--app-side); border-top: 1px solid var(--app-line); border-radius: 20px 20px 0 0;
+  padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 14px; color: var(--app-text);
+}
+
+@media (max-width: 1199px) {
+  .app-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app-kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 899px) {
+  .app-shell { flex-direction: column; }
+  .app-side { display: none; }
+  .app-top {
+    display: flex; position: sticky; top: 0; z-index: 1040; align-items: center; gap: 10px;
+    padding: 10px 14px; background: var(--app-side); border-bottom: 1px solid var(--app-line);
+  }
+  .app-top .app-select { width: auto; max-width: 46vw; padding: 7px 8px; font-size: 12px; }
+  .app-bottom {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1060;
+    justify-content: space-around; align-items: center;
+    padding: 8px 6px calc(10px + env(safe-area-inset-bottom));
+    background: var(--app-side); border-top: 1px solid var(--app-line);
+  }
+  .app-bottom a, .app-bottom button {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 58px;
+    padding: 4px 0; font: inherit; font-size: 11px; font-weight: 700; color: var(--app-muted);
+    text-decoration: none; background: none; border: 0;
+  }
+  .app-bottom a.active { color: var(--app-accent); }
+  .app-bottom .plus {
+    width: 46px; height: 46px; border-radius: 15px; display: flex; align-items: center; justify-content: center;
+    background: var(--app-accent); color: var(--app-on-accent); margin-top: -18px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .app-main { padding: 14px 14px 110px; gap: 14px; }
+  .app-statusbar { display: none !important; }
+  .app-head h1 { font-size: 21px; }
+  .app-head .app-tabs { width: 100%; order: 5; }
+  .app-hide-sm { display: none !important; }
+  .app-kpis, .app-kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .app-kpis > :first-child { grid-column: 1 / -1; }
+  .app-card { border-radius: 14px; padding: 16px; }
+  .app-big { font-size: 24px; }
+  .app-cal { gap: 4px; }
+  .app-cell { height: 46px; padding: 4px 5px; border-radius: 8px; }
+  .app-cell .pl { font-size: 9px; letter-spacing: -0.02em; }
+  .app-cell .ct { display: none; }
+  .app-table-wrap { display: none; }
+  .app-trade-cards { display: flex; }
+}

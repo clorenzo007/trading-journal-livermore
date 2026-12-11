@@ -65,7 +65,7 @@ export default function StatusBar() {
   }
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-zinc-950 text-zinc-400 border-t border-zinc-800 flex justify-between px-4 py-1.5 z-[1050] text-[0.75rem]">
+    <div className="app-statusbar fixed bottom-0 left-0 right-0 bg-zinc-950 text-zinc-400 border-t border-zinc-800 flex justify-between px-4 py-1.5 z-[1050] text-[0.75rem]">
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-1.5" title={network ? t("Online") : t("Offline")}>
           {network ? <Wifi size={12} className="text-emerald-500" /> : <WifiOff size={12} className="text-rose-500" />}

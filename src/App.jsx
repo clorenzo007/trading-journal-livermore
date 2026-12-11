@@ -14,6 +14,7 @@ import Trades from "./pages/Trades";
 import Setup from "./pages/Setup";
 import Help from "./pages/Help";
 import NoTradeDays from "./pages/NoTradeDays";
+import EmotionalAnalysis from "./pages/EmotionalAnalysis";
 import StatusBar from "./components/layout/StatusBar";
 import { useLanguage } from "./context/LanguageContext";
 
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="trades" element={<Trades />} /> {/* LISTA */}
           <Route path="trades/:id" element={<Review />} /> {/* VISTA */}
           <Route path="no-trade-days" element={<NoTradeDays />} />
+          <Route path="emotional-analysis" element={<EmotionalAnalysis />} />
           <Route path="new-trade" element={<TradeWizard />} />
           <Route path="edit/:id" element={<TradeWizard />} />
           <Route path="entries" element={<Entries />} />
